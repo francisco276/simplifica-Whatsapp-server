@@ -28,5 +28,15 @@
     "extends": [
       "./node_modules/ts-standard/eslintrc.json"
     ]
+  },
+  "eslintIgnore": [
+    "dist",
+    "node_modules"
+  ],
+  "ts-standard": {
+    "ignore": [
+      "dist",
+      "node_modules"
+    ]
   }
 }
