@@ -2,7 +2,7 @@
   "name": "whatsapp-monday-app",
   "version": "1.0.0",
   "description": "This is an app to integrate whatsapp on monday.com",
-  "type": "module",
+  "type": "commonjs",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
