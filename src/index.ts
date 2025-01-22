@@ -1,19 +1,12 @@
-import Fastify from 'fastify'
-import 'dotenv/config'
-
-const fastify = Fastify({
-  logger: true
-})
-
-fastify.get('/', async function handler (request, reply) {
-  return { hello: 'world' }
-})
+import './config'
+import app from './app'
+import env from './const/env'
 
 const start = async (): Promise<void> => {
   try {
-    await fastify.listen({ port: 8080 })
+    await app.listen({ port: env.PORT })
   } catch (err) {
-    fastify.log.error(err)
+    app.log.error(err)
     process.exit(1)
   }
 }
