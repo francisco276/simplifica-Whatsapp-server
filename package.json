@@ -18,7 +18,8 @@
     "@whiskeysockets/baileys": "^6.7.9",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.38.4",
-    "fastify": "^5.2.1"
+    "fastify": "^5.2.1",
+    "pg": "^8.13.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
