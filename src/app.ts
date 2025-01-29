@@ -1,8 +1,11 @@
 import Fastify from 'fastify'
+import Routes from '@/routes'
 
 const app = Fastify({
   logger: true
 })
+
+app.register(Routes, { prefix: 'api/v1' })
 
 app.get('/', async function handler (request, reply) {
   return { hello: 'world' }
