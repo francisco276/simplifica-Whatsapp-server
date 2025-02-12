@@ -1,10 +1,66 @@
+import { eq } from 'drizzle-orm'
+import WhatsAppService from './whatsapp/service'
+import { db } from '@/db'
+import { sessionTable } from '@/db/schema'
+
 export class Workspace {
   public id: string
   public name: string
-  private static sessions: Map<string, string> = new Map()
+  private static readonly sessions: Map<string, WhatsAppService> = new Map()
 
-  constructor({ id, name }: { id: string, name: string }) {
+  constructor ({ id, name }: { id: string, name: string }) {
     this.id = id
     this.name = name
+    this.getSessions().catch(() => console.log('error on get sessions'))
+  }
+
+  async getSessions (): Promise<void> {
+    console.log(this.id)
+    const storedSession = await db
+      .select()
+      .from(sessionTable)
+      .where(eq(sessionTable.workspaceId, this.id))
+    console.log(storedSession)
+
+    for (const { sessionId } of storedSession) {
+      console.log({ sessionId, id: this.id })
+      await this.addSession({ sessionId }).catch((e) => console.log(e))
+    }
+  }
+
+  async addSession ({ sessionId }: { sessionId: string }): Promise<string> {
+    const session = new WhatsAppService({ sessionId, workspaceId: this.id })
+
+    const qr = await session.addSession().catch((e) => console.log(e.message, 'error'))
+
+    Workspace.sessions.set(sessionId, session)
+    return qr
+  }
+
+  listSessions (): Array<{ id: string }> {
+    return Array.from(Workspace.sessions.entries()).map(([id, session]) => ({
+      id,
+      status: session.session?.waStatus
+    }))
+  }
+
+  getSession (sessionId: string): WhatsAppService | undefined {
+    return Workspace.sessions.get(sessionId)
+  }
+
+  async deleteSession (sessionId: string): Promise<void> {
+    await Workspace.sessions.get(sessionId)?.destroy()
+    Workspace.sessions.delete(sessionId)
+  }
+
+  sessionExists (sessionId: string): boolean {
+    return Workspace.sessions.has(sessionId)
+  }
+
+  deleteAllSession (): void {
+    for (const session of Workspace.sessions) {
+      const [sessionId] = session
+      this.deleteSession(sessionId).then(() => console.log('sessions deleted')).catch(() => console.log('error on delete'))
+    }
   }
 }
