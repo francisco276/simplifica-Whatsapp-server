@@ -1,9 +1,12 @@
 import Fastify from 'fastify'
+import cors from '@fastify/cors'
 import Routes from '@/routes'
 
 const app = Fastify({
   logger: true
 })
+
+app.register(cors, {})
 
 app.register(Routes, { prefix: 'api/v1' })
 
