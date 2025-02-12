@@ -1,0 +1,141 @@
+import makeWASocket, { DisconnectReason } from '@whiskeysockets/baileys'
+import type { WASocket, ConnectionState } from '@whiskeysockets/baileys'
+import type { Boom } from '@hapi/boom'
+import { toDataURL } from 'qrcode'
+import { and, eq } from 'drizzle-orm'
+import { db } from '@/db'
+import { sessionTable } from '@/db/schema'
+import { useSession } from './store'
+import { WAStatus } from '@/types/WAStatus'
+
+export type Session = WASocket & {
+  waStatus?: WAStatus
+}
+
+class WhatsAppService {
+  private readonly workspaceId: string
+  private readonly sessionId: string
+  public session: Session | undefined
+  private retries: number = 0
+  private connectionState: Partial<ConnectionState> = { connection: 'close' }
+  private socket: WASocket | undefined
+
+  constructor ({ sessionId, workspaceId }: { sessionId: string, workspaceId: string }) {
+    this.sessionId = sessionId
+    this.workspaceId = workspaceId
+  }
+
+  updateWaConnection (waStatus: WAStatus): void {
+    if (this.session !== undefined && this.session !== null) {
+      this.session = { ...this.session, waStatus }
+    }
+  }
+
+  async destroy (logout = true): Promise<void> {
+    try {
+      await Promise.all([
+        logout && this.socket?.logout(),
+        db.delete(sessionTable).where(and(eq(sessionTable.sessionId, this.sessionId), eq(sessionTable.workspaceId, this.workspaceId)))
+      ])
+    } catch (e) {
+      console.log(e)
+    } finally {
+      this.updateWaConnection(WAStatus.Disconected)
+    }
+  }
+
+  handleConnectionClose (): void {
+    const code = (this.connectionState.lastDisconnect?.error as Boom)?.output?.statusCode
+    const restartRequired = code === DisconnectReason.restartRequired
+    const doNotReconnect = !this.shouldReconnect()
+
+    this.updateWaConnection(WAStatus.Disconected)
+
+    if (code === DisconnectReason.loggedOut || doNotReconnect) {
+      console.log('logout why?')
+      this.destroy(doNotReconnect).catch(console.error)
+      return
+    }
+
+    setTimeout(() => { this.addSession().catch(console.error) }, restartRequired ? 100 : 1000)
+  }
+
+  async handleConnectionUpdate (): Promise<string | undefined> {
+    const isValid = this.connectionState.qr?.length !== null && this.connectionState.qr?.length !== undefined
+    if (isValid && this.connectionState.qr !== undefined) {
+      try {
+        const qr = await toDataURL(this.connectionState.qr)
+        this.updateWaConnection(WAStatus.WaitQrcodeAuth)
+        return qr
+      } catch (error) {
+        this.destroy().catch(console.error)
+        throw new Error('Unable to generate QR')
+      }
+    }
+  }
+
+  async addSession (): Promise<any> {
+    const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
+
+    this.socket = makeWASocket({
+      printQRInTerminal: true,
+      browser: ['Monday', 'Monday App', 'Monday Integration'],
+      auth: state,
+      generateHighQualityLinkPreview: true
+    })
+
+    this.session = {
+      ...this.socket,
+      waStatus: WAStatus.Unknown
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises
+    this.socket.ev.on('creds.update', saveCreds)
+
+    await db.insert(sessionTable).values({
+      id: 'creds',
+      workspaceId: this.workspaceId,
+      sessionId: this.sessionId,
+      data: JSON.stringify({})
+    }).onConflictDoNothing()
+
+    const qr = await new Promise((resolve, reject) => {
+      this.socket?.ev.on('connection.update', (update) => {
+        this.connectionState = update
+        const { connection } = update
+        console.log('connection', connection, update)
+
+        if (connection === 'open') {
+          resolve(undefined)
+          this.updateWaConnection(update.isNewLogin === true ? WAStatus.Authenticated : WAStatus.Connected)
+          this.retries = 0
+        }
+
+        if (connection === 'close') {
+          this.handleConnectionClose()
+        }
+        if (connection === 'connecting') this.updateWaConnection(WAStatus.PullingWAData)
+
+        this.handleConnectionUpdate().then(qr => {
+          if (qr !== undefined) {
+            resolve(qr)
+          }
+        }).catch(error => reject(error))
+      })
+    })
+
+    return qr
+  }
+
+  shouldReconnect (): boolean {
+    let attempts = this.retries ?? 0
+
+    if (attempts < 5) {
+      attempts += 1
+      this.retries = attempts
+      return true
+    }
+    return false
+  }
+}
+export default WhatsAppService
