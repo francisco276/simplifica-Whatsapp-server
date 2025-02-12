@@ -15,11 +15,15 @@
   "author": "Daniel Poot",
   "license": "ISC",
   "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@types/qrcode": "^1.5.5",
     "@whiskeysockets/baileys": "^6.7.9",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.38.4",
     "fastify": "^5.2.1",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.7",
