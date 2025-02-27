@@ -23,8 +23,11 @@ export class Workspace {
     console.log(storedSession)
 
     for (const { sessionId } of storedSession) {
-      console.log({ sessionId, id: this.id })
-      await this.addSession({ sessionId }).catch((e) => console.log(e))
+      try {
+        await this.addSession({ sessionId })
+      } catch (error) {
+        await this.deleteSession(sessionId)
+      }
     }
   }
 
