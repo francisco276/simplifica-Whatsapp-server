@@ -1,4 +1,4 @@
-import { pgTable, timestamp, varchar, text, serial, uniqueIndex } from 'drizzle-orm/pg-core'
+import { pgTable, timestamp, varchar, text, serial, uniqueIndex, boolean, integer, bigint, jsonb, customType, index } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
 export const workspacesTable = pgTable('workspaces', {
@@ -17,7 +17,7 @@ export const sessionTable = pgTable('sessions', {
   data: text('data').notNull()
 }, (table) => [
   uniqueIndex('unique_id_per_session_id').on(table.sessionId, table.id),
-  uniqueIndex('session_id_index').on(table.sessionId)
+  index('session_id_index').on(table.sessionId)
 ])
 
 export const workspacesRelations = relations(workspacesTable, ({ many }) => ({
@@ -33,3 +33,81 @@ export const sessionsRelations = relations(sessionTable, ({ one }) => ({
     relationName: 'workspace_sessions'
   })
 }))
+
+export const binary = customType<{
+  data: Uint8Array | null
+  driverData: Buffer | null
+}>({
+  dataType () {
+    return 'bytea'
+  },
+  fromDriver (value: unknown): Uint8Array | null {
+    if (value === null) {
+      return null
+    }
+    // Add type checking to ensure value is Buffer when not null
+    if (!(value instanceof Buffer)) {
+      throw new Error('Expected Buffer from database')
+    }
+    return new Uint8Array(value)
+  },
+  toDriver (value: Uint8Array | null): Buffer | null {
+    if (value === null) {
+      return null
+    }
+    return Buffer.from(value)
+  }
+})
+
+export const chatTable = pgTable('chat', {
+  pkId: serial('pkId').primaryKey(),
+  sessionId: varchar('sessionId', { length: 128 }).notNull(),
+  workspaceId: text('workspaceId').notNull(),
+  archived: boolean('archived'),
+  contactPrimaryIdentityKey: binary('contactPrimaryIdentityKey'),
+  conversationTimestamp: bigint('conversationTimestamp', { mode: 'number' }),
+  createdAt: bigint('createdAt', { mode: 'number' }),
+  createdBy: varchar('createdBy', { length: 128 }),
+  description: text('description'),
+  disappearingMode: jsonb('disappearingMode'),
+  displayName: varchar('displayName', { length: 128 }),
+  endOfHistoryTransfer: boolean('endOfHistoryTransfer'),
+  endOfHistoryTransferType: integer('endOfHistoryTransferType'),
+  ephemeralExpiration: integer('ephemeralExpiration'),
+  ephemeralSettingTimestamp: bigint('ephemeralSettingTimestamp', { mode: 'number' }),
+  id: varchar('id', { length: 128 }).notNull(),
+  isDefaultSubgroup: boolean('isDefaultSubgroup'),
+  isParentGroup: boolean('isParentGroup'),
+  lastMsgTimestamp: bigint('lastMsgTimestamp', { mode: 'number' }),
+  lidJid: varchar('lidJid', { length: 128 }),
+  markedAsUnread: boolean('markedAsUnread'),
+  mediaVisibility: integer('mediaVisibility'),
+  messages: jsonb('messages'),
+  muteEndTime: bigint('muteEndTime', { mode: 'number' }),
+  name: varchar('name', { length: 128 }),
+  newJid: varchar('newJid', { length: 128 }),
+  notSpam: boolean('notSpam'),
+  oldJid: varchar('oldJid', { length: 128 }),
+  pHash: varchar('pHash', { length: 128 }),
+  parentGroupId: varchar('parentGroupId', { length: 128 }),
+  participant: jsonb('participant'),
+  pinned: bigint('pinned', { mode: 'number' }),
+  pnJid: varchar('pnJid', { length: 128 }),
+  pnhDuplicateLidThread: boolean('pnhDuplicateLidThread'),
+  readOnly: boolean('readOnly'),
+  shareOwnPn: boolean('shareOwnPn'),
+  support: boolean('support'),
+  suspended: boolean('suspended'),
+  tcToken: binary('tcToken'),
+  tcTokenSenderTimestamp: bigint('tcTokenSenderTimestamp', { mode: 'number' }),
+  tcTokenTimestamp: bigint('tcTokenTimestamp', { mode: 'number' }),
+  terminated: boolean('terminated'),
+  unreadCount: integer('unreadCount'),
+  unreadMentionCount: integer('unreadMentionCount'),
+  wallpaper: jsonb('wallpaper'),
+  lastMessageRecvTimestamp: integer('lastMessageRecvTimestamp'),
+  commentsCount: integer('commentsCount')
+}, (table) => [
+  uniqueIndex('unique_chat_id_per_session_id').on(table.sessionId, table.id),
+  index('chat_session_id_index').on(table.sessionId)
+])
