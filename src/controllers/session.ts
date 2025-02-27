@@ -64,7 +64,7 @@ export const del: RouteHandler = async (req, res) => {
       return await res.send({ error: 'Workspace not found' }).status(404)
     }
 
-    workspace.deleteSession(sessionId)
+    await workspace.deleteSession(sessionId)
 
     return await res.send({ ok: true, message: 'Session deleted' }).status(200)
   } catch (error) {
