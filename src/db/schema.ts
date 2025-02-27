@@ -111,3 +111,19 @@ export const chatTable = pgTable('chat', {
   uniqueIndex('unique_chat_id_per_session_id').on(table.sessionId, table.id),
   index('chat_session_id_index').on(table.sessionId)
 ])
+
+export const contactTable = pgTable('contacts', {
+  pkId: serial('pkId').primaryKey(),
+  sessionId: varchar('sessionId', { length: 128 }).notNull(),
+  workspaceId: text('workspaceId').notNull(),
+  id: varchar('id', { length: 128 }).notNull(),
+  lid: varchar('lid', { length: 128 }),
+  name: varchar('name', { length: 128 }),
+  notify: varchar('notify', { length: 128 }),
+  verifiedName: varchar('verifiedName', { length: 128 }),
+  imgUrl: varchar('imgUrl', { length: 128 }),
+  status: varchar('status', { length: 128 })
+}, (table) => [
+  uniqueIndex('unique_contact_id_per_session_id').on(table.sessionId, table.id),
+  index('contact_session_id_index').on(table.sessionId)
+])
