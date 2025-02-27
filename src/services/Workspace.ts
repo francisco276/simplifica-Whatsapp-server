@@ -34,10 +34,14 @@ export class Workspace {
   async addSession ({ sessionId }: { sessionId: string }): Promise<string> {
     const session = new WhatsAppService({ sessionId, workspaceId: this.id })
 
-    const qr = await session.addSession().catch((e) => console.log(e.message, 'error'))
-
-    Workspace.sessions.set(sessionId, session)
-    return qr
+    try {
+      const qr = await session.addSession()
+      Workspace.sessions.set(sessionId, session)
+      return qr
+    } catch (error) {
+      Workspace.sessions.delete(sessionId)
+      throw new Error('Session not created try again')
+    }
   }
 
   listSessions (): Array<{ id: string }> {
