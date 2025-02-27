@@ -28,7 +28,7 @@ export const useSession = async (sessionId: string, workspaceId: string): Promis
         sessionId,
         data: data as string
       }).onConflictDoUpdate({
-        target: sessionTable.sessionId,
+        target: [sessionTable.sessionId, sessionTable.id],
         set: { data: data as string }
       })
     } catch (e) {
