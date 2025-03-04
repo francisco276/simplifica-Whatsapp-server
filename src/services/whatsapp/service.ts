@@ -9,6 +9,7 @@ import { useSession, Store } from './store'
 import { WAStatus } from '@/types/WAStatus'
 
 export type Session = WASocket & {
+  store: Store
   waStatus?: WAStatus
 }
 
@@ -86,8 +87,11 @@ class WhatsAppService {
       generateHighQualityLinkPreview: true
     })
 
+    const store = new Store(this.sessionId, this.workspaceId, this.socket.ev)
+
     this.session = {
       ...this.socket,
+      store,
       waStatus: WAStatus.Unknown
     }
 
