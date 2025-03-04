@@ -4,8 +4,8 @@ import type { Boom } from '@hapi/boom'
 import { toDataURL } from 'qrcode'
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { sessionTable } from '@/db/schema'
-import { useSession } from './store'
+import { chatTable, contactTable, sessionTable } from '@/db/schema'
+import { useSession, Store } from './store'
 import { WAStatus } from '@/types/WAStatus'
 
 export type Session = WASocket & {
@@ -35,7 +35,9 @@ class WhatsAppService {
     try {
       await Promise.all([
         logout && this.socket?.logout(),
-        db.delete(sessionTable).where(and(eq(sessionTable.sessionId, this.sessionId), eq(sessionTable.workspaceId, this.workspaceId)))
+        db.delete(sessionTable).where(and(eq(sessionTable.sessionId, this.sessionId), eq(sessionTable.workspaceId, this.workspaceId))),
+        db.delete(chatTable).where(and(eq(chatTable.sessionId, this.sessionId), eq(chatTable.workspaceId, this.workspaceId))),
+        db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId)))
       ])
     } catch (e) {
       console.log(e)
