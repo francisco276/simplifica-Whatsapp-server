@@ -36,7 +36,12 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
         eq(contactTable.workspaceId, workspace.id),
         eq(contactTable.sessionId, session.sessionId)
       ))
-    return await res.send({ contacts }).status(200)
+
+    const contact = contacts[0]
+
+    const image = await session.session?.profilePictureUrl(contact.id, 'preview').catch(() => '') ?? ''
+
+    return await res.send({ contacts: [{ ...contact, image }] }).status(200)
   } catch (e) {
     return await res.send({ error: 'Error fetching chats' }).status(500)
   }
