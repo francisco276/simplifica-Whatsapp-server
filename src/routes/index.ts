@@ -5,6 +5,7 @@ import SessionsRouter from './sessions'
 import ProfileRouter from './profile'
 import ChatsRouter from './chats'
 import ContactRouter from './contacts'
+import MessagesRouter from './messages'
 import { sessionValidationPlugin } from '@/plugins/session-validation'
 
 export default function defineRoutes (fastify: FastifyInstance, _: any, done: Function): void {
@@ -16,6 +17,7 @@ export default function defineRoutes (fastify: FastifyInstance, _: any, done: Fu
   fastify.register((instance, _, scopeDone) => {
     instance.addHook('preHandler', sessionValidationPlugin)
     instance.register(ContactRouter, { prefix: '/:workspaceId/:sessionId/contacts' })
+    instance.register(MessagesRouter, { prefix: '/:workspaceId/:sessionId/messages' })
     scopeDone()
   })
   done()
