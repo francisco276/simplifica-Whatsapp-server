@@ -7,8 +7,6 @@ RUN npm install
 COPY . .
 RUN npm run build
 
-RUN npx drizzle-kit push
-
 EXPOSE 8000
 
 CMD ["npm", "run", "start"]
