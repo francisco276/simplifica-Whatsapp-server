@@ -15,12 +15,10 @@ export class Workspace {
   }
 
   async getSessions (): Promise<void> {
-    console.log(this.id)
     const storedSession = await db
       .selectDistinct({ sessionId: sessionTable.sessionId })
       .from(sessionTable)
       .where(eq(sessionTable.workspaceId, this.id))
-    console.log(storedSession)
 
     for (const { sessionId } of storedSession) {
       try {
