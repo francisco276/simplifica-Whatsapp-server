@@ -16,7 +16,7 @@ export type Session = WASocket & {
 
 class WhatsAppService {
   private readonly workspaceId: string
-  private readonly sessionId: string
+  public readonly sessionId: string
   public session: Session | undefined
   private retries: number = 0
   private connectionState: Partial<ConnectionState> = { connection: 'close' }
