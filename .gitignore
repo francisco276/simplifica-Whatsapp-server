@@ -141,4 +141,9 @@ dist
 # SvelteKit build / generate output
 .svelte-kit
 
-# End of https://www.toptal.com/developers/gitignore/api/node
+### macOS ###
+# General
+.DS_Store
+.AppleDouble
+
+# End of https://www.toptal.com/developers/gitignore/api/macos
