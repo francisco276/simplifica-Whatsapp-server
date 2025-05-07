@@ -77,7 +77,7 @@ class WhatsAppService {
     }
   }
 
-  async addSession (): Promise<any> {
+  async addSession(callback: () => void = () => { }): Promise<any> {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
     this.socket = makeWASocket({
@@ -115,6 +115,7 @@ class WhatsAppService {
           resolve(undefined)
           this.updateWaConnection(update.isNewLogin === true ? WAStatus.Authenticated : WAStatus.Connected)
           this.retries = 0
+          callback()
         }
 
         if (connection === 'close') {
