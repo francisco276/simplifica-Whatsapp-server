@@ -18,7 +18,6 @@ const fixId = (id: string): string => id.replace(/\//g, '__').replace(/:/g, '-')
 export const useSession = async (sessionId: string, workspaceId: string): Promise<{ state: AuthenticationState, saveCreds: () => Promise<void> }> => {
   const write = async (data: any, id: string): Promise<void> => {
     try {
-      console.log(id)
       id = fixId(id)
       data = JSON.stringify(data, BufferJSON.replacer)
 
