@@ -7,6 +7,7 @@ import { db } from '@/db'
 import { chatTable, contactTable, sessionTable } from '@/db/schema'
 import { useSession, Store } from './store'
 import { WAStatus } from '@/types/WAStatus'
+import { emitEvent } from '@/utils/event-emitter'
 
 export type Session = WASocket & {
   store: Store
@@ -20,10 +21,12 @@ class WhatsAppService {
   private retries: number = 0
   private connectionState: Partial<ConnectionState> = { connection: 'close' }
   private socket: WASocket | undefined
+  clientId: string
 
   constructor ({ sessionId, workspaceId }: { sessionId: string, workspaceId: string }) {
     this.sessionId = sessionId
     this.workspaceId = workspaceId
+    this.clientId = `${workspaceId}-${sessionId}`
   }
 
   updateWaConnection (waStatus: WAStatus): void {
@@ -60,7 +63,25 @@ class WhatsAppService {
       return
     }
 
-    setTimeout(() => { this.addSession().catch(console.error) }, restartRequired ? 100 : 1000)
+    if (code === undefined) {
+      await this.destroy(doNotReconnect).catch(console.error)
+    }
+
+    if (code === DisconnectReason.timedOut) {
+      emitEvent(
+        'connection.update',
+        this.clientId,
+        undefined,
+        'error',
+        'An error occured during createing the session. Please try again later.'
+      )
+    }
+
+    if (restartRequired) {
+      setTimeout(() => {
+        this.addSession().catch(console.error)
+      }, restartRequired ? 0 : 30000)
+    }
   }
 
   async handleConnectionUpdate (): Promise<string | undefined> {
@@ -69,6 +90,7 @@ class WhatsAppService {
       try {
         const qr = await toDataURL(this.connectionState.qr)
         this.updateWaConnection(WAStatus.WaitQrcodeAuth)
+        emitEvent('qrcode.updated', this.clientId, { qr })
         return qr
       } catch (error) {
         this.destroy().catch(console.error)
@@ -112,7 +134,7 @@ class WhatsAppService {
         console.log('connection', connection, update)
 
         if (connection === 'open') {
-          resolve(undefined)
+          emitEvent('connection.update', this.clientId, { status: WAStatus.Connected })
           this.updateWaConnection(update.isNewLogin === true ? WAStatus.Authenticated : WAStatus.Connected)
           this.retries = 0
           callback()
