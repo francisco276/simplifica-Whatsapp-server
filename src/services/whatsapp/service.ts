@@ -166,5 +166,34 @@ class WhatsAppService {
     }
     return false
   }
+
+  async validJid (jid: string, type: 'group' | 'number' = 'number'): Promise<null | string> {
+    try {
+      if (this.session === undefined) return null
+
+      if (type === 'number') {
+        const [result] = await this.session.onWhatsApp(jid)
+        if (result?.exists) {
+          return result.jid
+        } else {
+          return null
+        }
+      }
+
+      const groupMeta = await this.session.groupMetadata(jid)
+      if (typeof groupMeta.id === 'string') {
+        return groupMeta.id
+      } else {
+        return null
+      }
+    } catch (e) {
+      return null
+    }
+  }
+
+  async jidExists (jid: string, type: 'group' | 'number' = 'number'): Promise<boolean> {
+    const validJid = await this.validJid(jid, type)
+    return typeof validJid === 'string'
+  }
 }
 export default WhatsAppService
