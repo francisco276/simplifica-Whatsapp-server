@@ -1,0 +1,201 @@
+import type { proto } from '@whiskeysockets/baileys'
+import type { RouteHandler } from 'fastify'
+import { and, eq, desc, lt } from 'drizzle-orm'
+import { db } from '@/db'
+import { messagesTable } from '@/db/schema'
+import { serializeDrizzle } from '@/utils/drizzle'
+import { delay as delayMs } from '@/utils'
+
+export const list: RouteHandler = async (req, res): Promise<any> => {
+  try {
+    const { sessionId, workspaceId } = req.params as { sessionId: string, workspaceId: string }
+    const { cursor = undefined, limit = 25 } = req.query as { cursor: boolean | undefined, limit: number }
+
+    const filters = [
+      eq(messagesTable.sessionId, sessionId),
+      eq(messagesTable.workspaceId, workspaceId)
+    ]
+    if (cursor !== undefined) {
+      console.log({ cursor })
+      filters.push(lt(messagesTable.pkId, Number(cursor)))
+    }
+
+    const query = db.select()
+      .from(messagesTable)
+      .where(
+        and(...filters)
+      )
+      .limit(Number(limit))
+
+    const messagesData = await query
+    const serializedMessages = messagesData.map(m => serializeDrizzle(m))
+
+    return await res.status(200).send({
+      data: serializedMessages,
+      cursor:
+        serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
+          ? serializedMessages[0].pkId
+          : null
+    })
+  } catch (e) {
+    const message = 'An error occurred during message list'
+    return await res.status(500).send({ error: message })
+  }
+}
+
+export const listByJid: RouteHandler = async (req, res): Promise<any> => {
+  try {
+    const { sessionId, workspaceId, jid } = req.params as { sessionId: string, workspaceId: string, jid: string }
+    const { limit = 25, cursor = undefined } = req.query as { limit: number, cursor?: string }
+
+    const filters = [
+      eq(messagesTable.sessionId, sessionId),
+      eq(messagesTable.workspaceId, workspaceId),
+      eq(messagesTable.remoteJid, jid)
+    ]
+
+    if (cursor !== undefined) {
+      filters.push(lt(messagesTable.pkId, Number(cursor)))
+    }
+
+    const query = db.select()
+      .from(messagesTable)
+      .where(
+        and(...filters)
+      )
+      .orderBy(desc(messagesTable.pkId))
+      .limit(Number(limit))
+
+    const [messagesData] = await Promise.all([query])
+    const serializedMessages = messagesData.map(m => serializeDrizzle(m))
+
+    return await res.status(200).send({
+      data: serializedMessages,
+      cursor: serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
+        ? serializedMessages[serializedMessages.length - 1].pkId
+        : null
+    })
+  } catch (e) {
+    const message = 'An error occurred during message list'
+    return await res.status(500).send({ error: message })
+  }
+}
+
+export const send: RouteHandler = async (req, res) => {
+  try {
+    const { jid, type = 'number', message, options } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any, options: any }
+    const { session } = req
+
+    const validJid = await session.validJid(jid, type)
+
+    if (validJid === null) return await res.send({ error: 'JID does not exist' }).status(400)
+
+    const result = await session.session?.sendMessage(validJid, message, options)
+    return await res.send(result).status(200)
+  } catch (e) {
+    const message = 'An error occurred during message send'
+    return await res.send({ error: message }).status(500)
+  }
+}
+
+interface BulkResults { index: number, result: proto.WebMessageInfo | undefined }
+interface BulkErrors { index: number, error: string }
+interface MessageBulk { jid: string, type: 'number' | 'group' | undefined, message: any, options: any, delay: number }
+
+export const sendBulk: RouteHandler = async (req, res) => {
+  const { session } = req
+  const results: BulkResults[] = []
+  const errors: BulkErrors[] = []
+
+  const messages = req.body as MessageBulk[]
+
+  for (const [index, { jid, type = 'number', delay = 1000, message, options }] of messages.entries()) {
+    try {
+      const exists = await session.jidExists(jid, type)
+      if (!exists) {
+        errors.push({ index, error: 'JID does not exist' })
+        continue
+      }
+
+      if (index > 0) await delayMs(delay)
+
+      const result = await session.session?.sendMessage(jid, message, options)
+      results.push({ index, result })
+    } catch (e) {
+      const message = 'An error occurred during message send'
+      errors.push({ index, error: message })
+    }
+  }
+
+  return await res.send({
+    results,
+    errors
+  }).status(messages.length !== 0 && errors.length === messages.length ? 500 : 200)
+}
+
+// TODO: Added validation for message objects in the delete message and delete message only me functions.
+export const deleteMessage: RouteHandler = async (req, res) => {
+  try {
+    const { session } = req
+    /**
+     * @type {string} jid
+     * @type {string} type
+     * @type {object} message
+     *
+     * @example {
+     *  'jid': '120363xxx8@g.us',
+     *  'type': 'group',
+     *  'message': {
+     *    'remoteJid': '120363xxx8@g.us',
+     *    'fromMe': false,
+     *    'id': '3EB0829036xxxxx'
+     *  }
+     * }
+     * @returns {object} result
+     */
+    const { jid, type = 'number', message } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any }
+
+    const exists = await session.jidExists(jid, type)
+    if (!exists) return await res.send({ error: 'JID does not exist' }).status(400)
+
+    const result = await session.session?.sendMessage(jid, { delete: message })
+
+    return await res.send(result).status(200)
+  } catch (e) {
+    const message = 'An error occurred during message delete'
+    return await res.send({ error: message }).status(500)
+  }
+}
+
+export const deleteMessageForMe: RouteHandler = async (req, res) => {
+  try {
+    const { session } = req
+    /**
+     * @type {string} jid
+     * @type {string} type
+     * @type {object} message
+     *
+     * @example {
+     *  'jid': '120363xxx8@g.us',
+     *  'type': 'group',
+     *  'message': {
+     *    'id': 'ATWYHDNNWU81732J',
+     *    'fromMe': false,
+     *    'timestamp': '1654823909'
+     *  }
+     * }
+     * @returns {object} result
+     */
+    const { jid, type = 'number', message } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any }
+
+    const exists = await session.jidExists(jid, type)
+    if (!exists) return await res.send({ error: 'JID does not exist' }).status(400)
+
+    const result = await session.session?.chatModify({ deleteForMe: { deleteMedia: true, key: message.key, timestamp: message.timestamp } }, jid)
+
+    return await res.status(200).send(result)
+  } catch (e) {
+    const message = 'An error occurred during message delete'
+    return await res.send({ error: message }).status(500)
+  }
+}
