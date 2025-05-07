@@ -35,8 +35,10 @@ export class Workspace {
     const session = new WhatsAppService({ sessionId, workspaceId: this.id })
 
     try {
-      const qr = await session.addSession()
-      Workspace.sessions.set(sessionId, session)
+      const qr = await session.addSession(() => {
+        Workspace.sessions.set(sessionId, session)
+      })
+
       return qr
     } catch (error) {
       Workspace.sessions.delete(sessionId)
