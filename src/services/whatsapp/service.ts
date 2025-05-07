@@ -44,21 +44,20 @@ class WhatsAppService {
         db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId)))
       ])
     } catch (e) {
-      console.log(e)
+      console.log(e, 'error on destroy')
     } finally {
       this.updateWaConnection(WAStatus.Disconected)
     }
   }
 
-  handleConnectionClose (): void {
+  async handleConnectionClose (): Promise<void> {
     const code = (this.connectionState.lastDisconnect?.error as Boom)?.output?.statusCode
-    const restartRequired = code === DisconnectReason.restartRequired
+    const restartRequired = code === DisconnectReason.restartRequired || code === DisconnectReason.connectionLost
     const doNotReconnect = !this.shouldReconnect()
 
     this.updateWaConnection(WAStatus.Disconected)
 
     if (code === DisconnectReason.loggedOut || doNotReconnect) {
-      console.log('logout why?')
       this.destroy(doNotReconnect).catch(console.error)
       return
     }
@@ -85,10 +84,12 @@ class WhatsAppService {
   }
 
   async handleConnectionUpdate (): Promise<string | undefined> {
-    const isValid = this.connectionState.qr?.length !== null && this.connectionState.qr?.length !== undefined
-    if (isValid && this.connectionState.qr !== undefined) {
+    const qrState = this.connectionState.qr
+    const isValid = typeof qrState === 'string' && qrState.length > 0
+
+    if (isValid) {
       try {
-        const qr = await toDataURL(this.connectionState.qr)
+        const qr = await toDataURL(qrState)
         this.updateWaConnection(WAStatus.WaitQrcodeAuth)
         emitEvent('qrcode.updated', this.clientId, { qr })
         return qr
@@ -97,16 +98,20 @@ class WhatsAppService {
         throw new Error('Unable to generate QR')
       }
     }
+    return undefined // This is because is not necesary a new qr
   }
 
-  async addSession(callback: () => void = () => { }): Promise<any> {
+  async addSession (callback: () => void = () => { }): Promise<any> {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
     this.socket = makeWASocket({
       printQRInTerminal: true,
       browser: ['Monday', 'Monday App', 'Monday Integration'],
       auth: state,
-      generateHighQualityLinkPreview: true
+      syncFullHistory: true,
+      generateHighQualityLinkPreview: true,
+      connectTimeoutMs: undefined,
+      linkPreviewImageThumbnailWidth: 40
     })
 
     const store = new Store(this.sessionId, this.workspaceId, this.socket.ev)
@@ -127,11 +132,10 @@ class WhatsAppService {
       data: JSON.stringify({})
     }).onConflictDoNothing()
 
-    const qr = await new Promise((resolve, reject) => {
+    const qrPromise = new Promise((resolve, reject) => {
       this.socket?.ev.on('connection.update', (update) => {
         this.connectionState = update
         const { connection } = update
-        console.log('connection', connection, update)
 
         if (connection === 'open') {
           emitEvent('connection.update', this.clientId, { status: WAStatus.Connected })
@@ -145,12 +149,12 @@ class WhatsAppService {
         }
         if (connection === 'connecting') this.updateWaConnection(WAStatus.PullingWAData)
 
-        this.handleConnectionUpdate().then(qr => {
-          if (qr !== undefined) {
-            resolve(qr)
-          }
-        }).catch(error => reject(error))
+        this.handleConnectionUpdate().then(resolve).catch(reject)
       })
+    })
+
+    const qr = await qrPromise.catch((error) => {
+      throw new Error(error)
     })
 
     return qr
