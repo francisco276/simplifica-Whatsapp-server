@@ -118,7 +118,9 @@ class WhatsAppService {
       syncFullHistory: true,
       generateHighQualityLinkPreview: true,
       connectTimeoutMs: undefined,
-      linkPreviewImageThumbnailWidth: 40
+      linkPreviewImageThumbnailWidth: 40,
+      retryRequestDelayMs: 350,
+      maxMsgRetryCount: 4
     })
 
     const store = new Store(this.sessionId, this.workspaceId, this.socket.ev)
