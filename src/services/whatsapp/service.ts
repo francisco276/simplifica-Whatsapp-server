@@ -50,7 +50,7 @@ class WhatsAppService {
     }
   }
 
-  async handleConnectionClose (): Promise<void> {
+  async handleConnectionClose (insert?: boolean, callback: () => void = () => { }): Promise<void> {
     const code = (this.connectionState.lastDisconnect?.error as Boom)?.output?.statusCode
     const restartRequired = code === DisconnectReason.restartRequired || code === DisconnectReason.connectionLost
     const doNotReconnect = !this.shouldReconnect()
@@ -66,7 +66,7 @@ class WhatsAppService {
       await this.destroy(doNotReconnect).catch(console.error)
     }
 
-    if (code === DisconnectReason.timedOut) {
+    if (code === DisconnectReason.timedOut && insert === true) {
       emitEvent(
         'connection.update',
         this.clientId,
@@ -74,11 +74,17 @@ class WhatsAppService {
         'error',
         'An error occured during createing the session. Please try again later.'
       )
+      this.destroy(doNotReconnect).catch(console.error)
+      return
     }
 
-    if (restartRequired) {
+    if (code === DisconnectReason.forbidden || code === DisconnectReason.connectionClosed) {
+      this.updateWaConnection(WAStatus.Disconected)
+    }
+
+    if (restartRequired || code === DisconnectReason.forbidden || code === DisconnectReason.connectionClosed) {
       setTimeout(() => {
-        this.addSession().catch(console.error)
+        this.addSession(insert, callback).catch(console.error)
       }, restartRequired ? 0 : 30000)
     }
   }
@@ -101,7 +107,7 @@ class WhatsAppService {
     return undefined // This is because is not necesary a new qr
   }
 
-  async addSession (callback: () => void = () => { }): Promise<any> {
+  async addSession (insert?: boolean, callback: () => void = () => { }): Promise<any> {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
     this.socket = makeWASocket({
@@ -138,14 +144,14 @@ class WhatsAppService {
         const { connection } = update
 
         if (connection === 'open') {
-          emitEvent('connection.update', this.clientId, { status: WAStatus.Connected })
+          emitEvent('connection.update', this.clientId, { status: WAStatus.Connected, insert })
           this.updateWaConnection(update.isNewLogin === true ? WAStatus.Authenticated : WAStatus.Connected)
           this.retries = 0
           callback()
         }
 
         if (connection === 'close') {
-          this.handleConnectionClose()
+          this.handleConnectionClose(insert, callback).catch(() => console.log('Error on handle connextion'))
         }
         if (connection === 'connecting') this.updateWaConnection(WAStatus.PullingWAData)
 

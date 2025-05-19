@@ -46,7 +46,7 @@ export const add: RouteHandler = async (req, res) => {
     return await res.send({ error: 'Session already exists' }).status(400)
   }
 
-  const qr = await workspace.addSession({ sessionId })
+  const qr = await workspace.addSession({ sessionId, insert: true })
   try {
     return await res.send({ ok: true, message: 'Session created succesfully', qr }).status(201)
   } catch (error) {
