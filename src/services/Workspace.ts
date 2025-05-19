@@ -29,11 +29,11 @@ export class Workspace {
     }
   }
 
-  async addSession ({ sessionId }: { sessionId: string }): Promise<string> {
+  async addSession ({ sessionId, insert = false }: { sessionId: string, insert?: boolean }): Promise<string> {
     const session = new WhatsAppService({ sessionId, workspaceId: this.id })
 
     try {
-      const qr = await session.addSession(() => {
+      const qr = await session.addSession(insert, () => {
         Workspace.sessions.set(sessionId, session)
       })
 
