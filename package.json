@@ -12,7 +12,8 @@
     "lint": "ts-standard",
     "lint:fix": "ts-standard --fix",
     "generate": "drizzle-kit generate",
-    "migrate": "drizzle-kit migrate"
+    "migrate": "drizzle-kit migrate",
+    "push": "drizzle-kit push"
   },
   "author": "Daniel Poot",
   "license": "ISC",
