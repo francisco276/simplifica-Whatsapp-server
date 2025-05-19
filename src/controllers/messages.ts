@@ -1,7 +1,7 @@
 import { WAMessage, type proto, type WAGenericMediaMessage } from '@whiskeysockets/baileys'
 import { downloadMediaMessage } from '@whiskeysockets/baileys'
 import type { RouteHandler } from 'fastify'
-import { and, eq, desc, lt } from 'drizzle-orm'
+import { and, eq, desc, lt, sql } from 'drizzle-orm'
 import { db } from '@/db'
 import { messagesTable } from '@/db/schema'
 import { serializeDrizzle } from '@/utils/drizzle'
@@ -47,25 +47,23 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
 export const listByJid: RouteHandler = async (req, res): Promise<any> => {
   try {
     const { sessionId, workspaceId, jid } = req.params as { sessionId: string, workspaceId: string, jid: string }
-    const { limit = 25, cursor = undefined } = req.query as { limit: number, cursor?: string }
+    const { limit = 25, offset = 0 } = req.query as { limit: number, cursor?: string, offset: number }
 
     const filters = [
       eq(messagesTable.sessionId, sessionId),
       eq(messagesTable.workspaceId, workspaceId),
-      eq(messagesTable.remoteJid, jid)
+      eq(messagesTable.remoteJid, jid),
+      sql`NOT (${messagesTable.message} ? 'protocolMessage' OR ${messagesTable.message} ? 'reactionMessage')`
     ]
-
-    if (cursor !== undefined) {
-      filters.push(lt(messagesTable.pkId, Number(cursor)))
-    }
 
     const query = db.select()
       .from(messagesTable)
       .where(
         and(...filters)
       )
-      .orderBy(desc(messagesTable.pkId))
+      .orderBy(desc(messagesTable.messageTimestamp))
       .limit(Number(limit))
+      .offset(offset)
 
     const [messagesData] = await Promise.all([query])
     const serializedMessages = messagesData.map(m => serializeDrizzle(m))
@@ -74,7 +72,8 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
       data: serializedMessages,
       cursor: serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
         ? serializedMessages[serializedMessages.length - 1].pkId
-        : null
+        : null,
+      offset: Number(offset) + Number(limit)
     })
   } catch (e) {
     const message = 'An error occurred during message list'
