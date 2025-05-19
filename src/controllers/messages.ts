@@ -1,4 +1,5 @@
-import type { proto } from '@whiskeysockets/baileys'
+import { WAMessage, type proto, type WAGenericMediaMessage } from '@whiskeysockets/baileys'
+import { downloadMediaMessage } from '@whiskeysockets/baileys'
 import type { RouteHandler } from 'fastify'
 import { and, eq, desc, lt } from 'drizzle-orm'
 import { db } from '@/db'
@@ -196,6 +197,40 @@ export const deleteMessageForMe: RouteHandler = async (req, res) => {
     return await res.status(200).send(result)
   } catch (e) {
     const message = 'An error occurred during message delete'
+    return await res.send({ error: message }).status(500)
+  }
+}
+
+export const download: RouteHandler = async (req, res) => {
+  try {
+    const message = req.body as WAMessage
+
+    if (message === undefined) {
+      return await res.send({ error: 'Message not found' }).status(400)
+    }
+
+    if (message.message === undefined || message.message === null) {
+      return await res.send({ error: 'Message not found' }).status(400)
+    }
+
+    const type = Object.keys(message.message)[0] as keyof proto.IMessage
+    const content = message.message[type] as WAGenericMediaMessage
+    const buffer = await downloadMediaMessage(
+      message,
+      'buffer',
+      { }
+    )
+
+    if (content.mimetype === undefined) {
+      return await res.send({ error: 'Mimetype not found' }).status(400)
+    }
+
+    return await res
+      .header('Content-Cype', content.mimetype)
+      .send(buffer)
+      .code(200)
+  } catch (e) {
+    const message = 'An error occured during message media download'
     return await res.send({ error: message }).status(500)
   }
 }
