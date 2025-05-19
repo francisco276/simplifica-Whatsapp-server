@@ -180,6 +180,22 @@ class WhatsAppService {
     return false
   }
 
+  async ensureConnected (): Promise<void> {
+    const isSocketOpen = this.session?.ws.isOpen
+    if (isSocketOpen === false) {
+      console.warn('[Session] Socket not active. Try to connect...')
+      await this.addSession()
+
+      try {
+        await this.session?.waitForSocketOpen()
+        console.log('[Session] Reconectado correctamente.')
+      } catch (error) {
+        console.error('[Session] Error al reconectar socket:', error)
+        throw new Error('No se pudo reconectar con WhatsApp.')
+      }
+    }
+  }
+
   async validJid (jid: string, type: 'group' | 'number' = 'number'): Promise<null | string> {
     try {
       if (this.session === undefined) return null
