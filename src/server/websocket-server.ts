@@ -1,6 +1,7 @@
 import { type EventsType } from '@/types/websockets'
 import { Server as SocketIOServer } from 'socket.io'
 import type http from 'http'
+import ENV from '@/const/env'
 
 interface SocketData {
   workspaceId: string
@@ -23,6 +24,17 @@ export class SocketServer {
   }
 
   private setupConnectionHandler (): void {
+    this.io.use((socket, next) => {
+      const token = socket.handshake.auth.token !== undefined
+        ? socket.handshake.auth.token
+        : socket.handshake.headers.token
+
+      if (typeof token !== 'string' || token !== ENV.API_KEY) {
+        return next(new Error('Invalid API key'))
+      }
+      next()
+    })
+
     this.io.on('connection', async (socket) => {
       const { sessionId, workspaceId } = socket.handshake.query as unknown as SocketData
 
