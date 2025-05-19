@@ -8,5 +8,6 @@ export default function defineRoutes (fastify: FastifyInstance, _: any, done: Fu
   fastify.post('/send/bulk', messages.sendBulk)
   fastify.delete('/delete', messages.deleteMessage)
   fastify.delete('/delete/onlyme', messages.deleteMessage)
+  fastify.post('/download', messages.download)
   done()
 }
