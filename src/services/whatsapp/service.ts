@@ -4,7 +4,7 @@ import type { Boom } from '@hapi/boom'
 import { toDataURL } from 'qrcode'
 import { and, eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { chatTable, contactTable, sessionTable } from '@/db/schema'
+import { chatTable, contactTable, messagesTable, sessionTable } from '@/db/schema'
 import { useSession, Store } from './store'
 import { WAStatus } from '@/types/WAStatus'
 import { emitEvent } from '@/utils/event-emitter'
@@ -41,7 +41,8 @@ class WhatsAppService {
         logout && this.socket?.logout(),
         db.delete(sessionTable).where(and(eq(sessionTable.sessionId, this.sessionId), eq(sessionTable.workspaceId, this.workspaceId))),
         db.delete(chatTable).where(and(eq(chatTable.sessionId, this.sessionId), eq(chatTable.workspaceId, this.workspaceId))),
-        db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId)))
+        db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId))),
+        db.delete(messagesTable).where(and(eq(messagesTable.sessionId, this.sessionId), eq(messagesTable.workspaceId, this.workspaceId)))
       ])
     } catch (e) {
       console.log(e, 'error on destroy')
