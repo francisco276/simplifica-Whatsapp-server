@@ -193,11 +193,15 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
             workspaceId
           }
 
-          console.log('processedMessage', processedMessage)
-
           await tx
             .insert(messagesTable)
             .values(processedMessage)
+            .onConflictDoUpdate({
+              target: [messagesTable.remoteJid, messagesTable.id, messagesTable.sessionId, messagesTable.workspaceId],
+              set: {
+                ...processedMessage
+              }
+            })
 
           emitEvent('messages.update', clientId, { messages: processedMessage })
         })
@@ -352,7 +356,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
           const reactions = ((message.reactions ?? []) as proto.IReaction[])
             .filter((r: proto.IReaction) => getKeyAuthor(r.key) !== authorID)
 
-          console.log({ reactions })
           if (reaction.text !== null && reaction.text !== undefined) reactions.push(reaction)
 
           await tx
