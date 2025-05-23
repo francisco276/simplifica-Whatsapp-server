@@ -56,7 +56,10 @@ export class Workspace {
   }
 
   async deleteSession (sessionId: string): Promise<void> {
-    await Workspace.sessions.get(sessionId)?.destroy()
+    const session = Workspace.sessions.get(sessionId)
+    if (session?.connectionState.connection === 'open') {
+      await session?.destroy()
+    }
     Workspace.sessions.delete(sessionId)
   }
 
