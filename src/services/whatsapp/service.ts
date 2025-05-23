@@ -8,6 +8,7 @@ import { chatTable, contactTable, messagesTable, sessionTable } from '@/db/schem
 import { useSession, Store } from './store'
 import { WAStatus } from '@/types/WAStatus'
 import { emitEvent } from '@/utils/event-emitter'
+import { WorkspaceManager } from '@/services/WorkspacesManager'
 
 export type Session = WASocket & {
   store: Store
@@ -19,7 +20,7 @@ class WhatsAppService {
   public readonly sessionId: string
   public session: Session | undefined
   private retries: number = 0
-  private connectionState: Partial<ConnectionState> = { connection: 'close' }
+  public readonly connectionState: Partial<ConnectionState> = { connection: 'close' }
   private socket: WASocket | undefined
   clientId: string
 
@@ -44,6 +45,8 @@ class WhatsAppService {
         db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId))),
         db.delete(messagesTable).where(and(eq(messagesTable.sessionId, this.sessionId), eq(messagesTable.workspaceId, this.workspaceId)))
       ])
+      const workspace = await WorkspaceManager.getWorkspace(this.workspaceId)
+      await workspace?.deleteSession(this.sessionId)
     } catch (e) {
       console.log(e, 'error on destroy')
     } finally {
