@@ -20,7 +20,7 @@ class WhatsAppService {
   public readonly sessionId: string
   public session: Session | undefined
   private retries: number = 0
-  public readonly connectionState: Partial<ConnectionState> = { connection: 'close' }
+  public connectionState: Partial<ConnectionState> = { connection: 'close' }
   private socket: WASocket | undefined
   clientId: string
 
