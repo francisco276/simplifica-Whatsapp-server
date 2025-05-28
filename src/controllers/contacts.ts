@@ -46,3 +46,21 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
     return await res.send({ error: 'Error fetching chats' }).status(500)
   }
 }
+
+export const valid: RouteHandler = async (req, res): Promise<any> => {
+  const { session } = req
+  const { id } = req.body as { id: string }
+  try {
+    await session.ensureConnected()
+
+    const exist = await session.jidExists(id)
+
+    if (!exist) {
+      return await res.send({ isValid: false }).status(404)
+    }
+
+    return await res.send({ isValid: true }).status(200)
+  } catch (error) {
+    return await res.send({ error: 'Error is a invalid chat number' }).status(500)
+  }
+}
