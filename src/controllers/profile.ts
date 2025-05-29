@@ -19,10 +19,10 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
     if (session.session?.user === undefined) {
       throw new Error('Error on get profile')
     }
-
-    const { id, name } = session.session.user
-
     await session.ensureConnected()
+
+    const { id, name, notify } = session.session.user
+    console.log({ user: session.session.user })
 
     let image: string | undefined
     try {
@@ -32,7 +32,7 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
       console.warn('Error fetching profile picture:')
     }
 
-    return await res.send({ user: { name, image, ...session.session.user } })
+    return await res.send({ user: { name: name ?? notify, image, ...session.session.user } })
   } catch (error) {
     return await res.send({ error: 'Error on get profile' }).status(404)
   }
