@@ -73,7 +73,7 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
       cursor: serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
         ? serializedMessages[serializedMessages.length - 1].pkId
         : null,
-      offset: Number(offset) + Number(limit)
+      offset: serializedMessages.length !== 0 ? Number(offset) + Number(limit) : null
     })
   } catch (e) {
     const message = 'An error occurred during message list'
