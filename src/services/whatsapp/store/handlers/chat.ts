@@ -3,7 +3,7 @@ import type { BaileysEventEmitter } from '@whiskeysockets/baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
 import { inArray, eq, and, sql } from 'drizzle-orm'
 import { db } from '@/db/'
-import { chatTable } from '@/db/schema'
+import { chatTable, messagesTable } from '@/db/schema'
 import { transformDrizzle } from '@/utils/drizzle'
 import { MakeTransformedDrizzle } from '@/types/drizzle'
 import { emitEvent } from '@/utils/event-emitter'
@@ -155,6 +155,9 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
       await db
         .delete(chatTable)
         .where(inArray(chatTable.id, ids))
+      await db
+        .delete(messagesTable)
+        .where(inArray(messagesTable.remoteJid, ids))
       emitEvent('chats.delete', sessionId, { chats: ids })
     } catch (e) {
       if (e instanceof Error) {
