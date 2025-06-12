@@ -2,17 +2,9 @@ import type { RouteHandler } from 'fastify'
 import { eq, and, desc } from 'drizzle-orm'
 import { db } from '@/db'
 import { chatTable } from '@/db/schema'
-import { WorkspaceManager } from '@/services/WorkspacesManager'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
-  const { workspaceId, sessionId } = req.params as { workspaceId: string, sessionId: string }
-  if (workspaceId === undefined || workspaceId === null) {
-    return await res.send({ error: 'Workspace id  required' }).status(404)
-  }
-
-  if (sessionId === undefined || sessionId === null) {
-    return await res.send({ error: 'Session id  required' }).status(404)
-  }
+  const { workspace, session } = req
 
   try {
     const chats = await db
@@ -21,12 +13,13 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
         id: chatTable.id,
         name: chatTable.name,
         description: chatTable.description,
-        lastMessageRecvTimestamp: chatTable.lastMessageRecvTimestamp
+        lastMessageRecvTimestamp: chatTable.lastMessageRecvTimestamp,
+        unreadCount: chatTable.unreadCount
       })
       .from(chatTable)
       .where(and(
-        eq(chatTable.workspaceId, workspaceId),
-        eq(chatTable.sessionId, sessionId)
+        eq(chatTable.workspaceId, workspace.id),
+        eq(chatTable.sessionId, session.sessionId)
       )).orderBy(
         desc(chatTable.conversationTimestamp)
       )
