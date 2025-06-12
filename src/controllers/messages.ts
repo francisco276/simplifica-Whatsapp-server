@@ -1,5 +1,5 @@
 import { WAMessage, type proto, type WAGenericMediaMessage } from '@whiskeysockets/baileys'
-import { downloadMediaMessage } from '@whiskeysockets/baileys'
+import { downloadMediaMessage, downloadContentFromMessage } from '@whiskeysockets/baileys'
 import type { RouteHandler } from 'fastify'
 import { and, eq, desc, lt, sql } from 'drizzle-orm'
 import { db } from '@/db'
@@ -217,8 +217,23 @@ export const download: RouteHandler = async (req, res) => {
     const buffer = await downloadMediaMessage(
       message,
       'buffer',
-      { }
-    )
+      {}
+    ).catch(e => { })
+
+    let downloadedContent
+    if (buffer === undefined) {
+      const url = message.message?.stickerMessage?.directPath
+      if (typeof url === 'string') {
+        downloadedContent = await downloadContentFromMessage({
+          mediaKey: message.message?.stickerMessage?.mediaKey,
+          directPath: message.message?.stickerMessage?.directPath,
+          url: `https://mmg.whatsapp.net${url}`
+        },
+          'sticker',
+          {}
+        )
+      }
+    }
 
     if (content.mimetype === undefined) {
       return await res.send({ error: 'Mimetype not found' }).status(400)
@@ -226,7 +241,7 @@ export const download: RouteHandler = async (req, res) => {
 
     return await res
       .header('Content-Cype', content.mimetype)
-      .send(buffer)
+      .send(buffer ?? downloadedContent)
       .code(200)
   } catch (e) {
     const message = 'An error occured during message media download'
