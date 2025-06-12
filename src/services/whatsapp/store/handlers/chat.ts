@@ -10,6 +10,7 @@ import { emitEvent } from '@/utils/event-emitter'
 
 export default function chatHandler (sessionId: string, workspaceId: string, event: BaileysEventEmitter): { listen: () => void, unlisten: () => void } {
   let listening = false
+  const clientId = `${workspaceId}-${sessionId}`
 
   const set: BaileysEventHandler<'messaging-history.set'> = async ({ chats, isLatest, contacts }) => {
     try {
@@ -50,12 +51,12 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
         if (processedChats.length === 0) return
 
         await tx.insert(chatTable).values(processedChats)
-        emitEvent('chats.set', sessionId, { chats: processedChats })
+        emitEvent('chats.set', clientId, { chats: processedChats })
       })
     } catch (e) {
       console.log('Error on save chat')
       if (e instanceof Error) {
-        emitEvent('chats.set', sessionId, undefined, 'error', `An error occured during chats set: ${e.message}`)
+        emitEvent('chats.set', clientId, undefined, 'error', `An error occured during chats set: ${e.message}`)
       }
     }
   }
@@ -85,10 +86,10 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
             set: { ...data, sessionId, workspaceId }
           })
       }
-      emitEvent('chats.upsert', sessionId, { chats: chatsTransformed })
+      emitEvent('chats.upsert', clientId, { chats: chatsTransformed })
     } catch (e) {
       if (e instanceof Error) {
-        emitEvent('chats.upsert', sessionId, undefined, 'error', `An error occured during chats upsert: ${e.message}`)
+        emitEvent('chats.upsert', clientId, undefined, 'error', `An error occured during chats upsert: ${e.message}`)
       }
       console.log('Error on upsert chats')
     }
@@ -140,10 +141,10 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
             )
           )
           .returning({ pkId: chatTable.pkId })
-        emitEvent('chats.update', sessionId, { chats: data })
+        emitEvent('chats.update', clientId, { chats: data })
       } catch (e) {
         if (e instanceof Error) {
-          emitEvent('chats.update', sessionId, undefined, 'error', `An error occured during chats update: ${e.message}`)
+          emitEvent('chats.update', clientId, undefined, 'error', `An error occured during chats update: ${e.message}`)
         }
         console.log('Error on update chats')
       }
@@ -158,10 +159,10 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
       await db
         .delete(messagesTable)
         .where(inArray(messagesTable.remoteJid, ids))
-      emitEvent('chats.delete', sessionId, { chats: ids })
+      emitEvent('chats.delete', clientId, { chats: ids })
     } catch (e) {
       if (e instanceof Error) {
-        emitEvent('chats.delete', sessionId, undefined, 'error', `An error occured during chats delete: ${e.message}`)
+        emitEvent('chats.delete', clientId, undefined, 'error', `An error occured during chats delete: ${e.message}`)
       }
       console.log('Error on delete chats')
     }
