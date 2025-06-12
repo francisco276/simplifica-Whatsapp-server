@@ -12,10 +12,10 @@ export default function defineRoutes (fastify: FastifyInstance, _: any, done: Fu
   fastify.register(WorksapcesRouter, { prefix: '/workspaces' })
   fastify.register(SessionsRouter, { prefix: '/sessions' })
   fastify.register(ProfileRouter, { prefix: '/profile' })
-  fastify.register(ChatsRouter, { prefix: '/chats' })
 
   fastify.register((instance, _, scopeDone) => {
     instance.addHook('preHandler', sessionValidationPlugin)
+    fastify.register(ChatsRouter, { prefix: '/:workspaceId/:sessionId/chats' })
     instance.register(ContactRouter, { prefix: '/:workspaceId/:sessionId/contacts' })
     instance.register(MessagesRouter, { prefix: '/:workspaceId/:sessionId/messages' })
     scopeDone()
