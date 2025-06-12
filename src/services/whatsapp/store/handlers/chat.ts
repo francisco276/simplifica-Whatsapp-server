@@ -123,7 +123,7 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
           ? data.unreadCount > 0
             ? sql`${chatTable.unreadCount} + ${data.unreadCount}`
             : data.unreadCount
-          : undefined
+          : 0
 
         await db
           .update(chatTable)
