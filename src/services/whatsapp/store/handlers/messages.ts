@@ -106,29 +106,18 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
                 }
               })
 
-            const [result] = await db
-              .select({
-                count: count()
-              })
-              .from(messagesTable)
-              .where(and(
-                eq(messagesTable.remoteJid, jid),
-                eq(messagesTable.sessionId, sessionId),
-                eq(messagesTable.workspaceId, workspaceId)
-              ))
+            const authorID = getKeyAuthor(message.key)
+            const isValidAuthor = authorID !== '' && authorID !== 'me'
 
-            emitEvent('messages.upsert', clientId, { messages: data })
-
-            const chatExists = result.count > 0
-
-            if (type === 'notify' && !chatExists) {
-              event.emit('chats.upsert', [
+            if (type === 'notify' && isValidAuthor) {
+              console.log('notif', message.message, clientId)
+              emitEvent('chats.upsert', clientId,
                 {
                   id: jid,
                   conversationTimestamp: toNumber(message.messageTimestamp),
                   unreadCount: 1
                 }
-              ])
+              )
             }
           } catch (e) {
             if (e instanceof Error) {
