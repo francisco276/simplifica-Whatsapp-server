@@ -95,3 +95,24 @@ export const del: RouteHandler = async (req, res): Promise<any> => {
     return await res.send({ error: 'Error deliting a chat' }).status(500)
   }
 }
+
+export const read: RouteHandler = async (req, res): Promise<any> => {
+  const { workspace, session } = req
+  const { id } = req.body as { id: string }
+
+  try {
+    const chats = await db
+      .update(chatTable)
+      .set({ unreadCount: 0 })
+      .where(
+        and(
+          eq(chatTable.id, id),
+          eq(chatTable.workspaceId, workspace.id),
+          eq(chatTable.sessionId, session.sessionId)
+        )
+      ).returning()
+    return await res.send({ chats }).status(200)
+  } catch (error) {
+    return await res.send({ error: 'Error deliting a chat' }).status(500)
+  }
+}
