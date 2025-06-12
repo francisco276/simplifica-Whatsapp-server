@@ -86,6 +86,8 @@ export const send: RouteHandler = async (req, res) => {
     const { jid, type = 'number', message, options } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any, options: any }
     const { session } = req
 
+    await session.ensureConnected()
+
     const validJid = await session.validJid(jid, type)
 
     if (validJid === null) return await res.send({ error: 'JID does not exist' }).status(400)
