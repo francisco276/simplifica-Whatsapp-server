@@ -39,6 +39,8 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
 
     const contact = contacts[0]
 
+    await session.ensureConnected()
+
     const image = await session.session?.profilePictureUrl(contact.id, 'preview').catch(() => '') ?? ''
 
     return await res.send({ contacts: [{ ...contact, image }] }).status(200)
