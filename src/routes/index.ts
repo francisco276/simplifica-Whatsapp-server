@@ -6,12 +6,14 @@ import ProfileRouter from './profile'
 import ChatsRouter from './chats'
 import ContactRouter from './contacts'
 import MessagesRouter from './messages'
+import PreferencesRouter from './preferences'
 import { sessionValidationPlugin } from '@/plugins/session-validation'
 
 export default function defineRoutes (fastify: FastifyInstance, _: any, done: Function): void {
   fastify.register(WorksapcesRouter, { prefix: '/workspaces' })
   fastify.register(SessionsRouter, { prefix: '/sessions' })
   fastify.register(ProfileRouter, { prefix: '/profile' })
+  fastify.register(PreferencesRouter, { prefix: '/preferences' })
 
   fastify.register((instance, _, scopeDone) => {
     instance.addHook('preHandler', sessionValidationPlugin)
