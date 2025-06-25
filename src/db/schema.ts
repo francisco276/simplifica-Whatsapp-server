@@ -1,5 +1,6 @@
 import { pgTable, timestamp, varchar, text, serial, uniqueIndex, boolean, integer, bigint, jsonb, customType, index } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
+import { UserPreferencesConfig } from '@/types/preferences'
 
 export const workspacesTable = pgTable('workspaces', {
   id: text('id').unique().notNull().primaryKey(),
@@ -23,7 +24,9 @@ export const sessionTable = pgTable('sessions', {
 export const workspacesRelations = relations(workspacesTable, ({ many }) => ({
   sessions: many(sessionTable, {
     relationName: 'workspace_sessions'
-  })
+  }),
+  authorizations: many(authorizationTable),
+  preferences: many(preferencesTable)
 }))
 
 export const sessionsRelations = relations(sessionTable, ({ one }) => ({
@@ -181,6 +184,40 @@ export const messagesTable = pgTable('messages', {
   pinInChat: jsonb('pinInChat'),
   reportingTokenInfo: jsonb('reportingTokenInfo')
 }, (table) => [
-  uniqueIndex('unique_contact_id_per_session_id_and_workspace_id').on(table.sessionId, table.workspaceId, table.remoteJid, table.id),
-  index('contact_session_id_and_workspace_id').on(table.sessionId, table.workspaceId)
+  uniqueIndex('unique_contact_id_per_session_id_and_workspace_id').on(table.sessionId, table.workspaceId, table.remoteJid, table.id)
 ])
+
+export const authorizationTable = pgTable('authorization', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  workspaceId: text('work').notNull().references(() => workspacesTable.id, { onDelete: 'cascade' })
+})
+
+export const auhothorizationRelations = relations(authorizationTable, ({ one }) => ({
+  workspace: one(workspacesTable, {
+    fields: [authorizationTable.workspaceId],
+    references: [workspacesTable.id]
+  })
+}))
+
+export const preferencesTable = pgTable('preferences', {
+  id: serial('id').primaryKey(),
+  userId: text('userId').notNull(),
+  workspaceId: text('workspaceId').notNull()
+    .notNull().references(() => workspacesTable.id, { onDelete: 'cascade' }),
+  config: jsonb('config')
+    .$type<UserPreferencesConfig>()
+    .notNull()
+    .default({
+      notifications: {
+        onMessageSend: true
+      }
+    })
+})
+
+export const preferencesRelations = relations(preferencesTable, ({ one }) => ({
+  workspace: one(workspacesTable, {
+    fields: [preferencesTable.workspaceId],
+    references: [workspacesTable.id]
+  })
+}))
