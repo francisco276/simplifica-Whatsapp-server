@@ -63,16 +63,17 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
       )
       .orderBy(desc(messagesTable.messageTimestamp))
       .limit(Number(limit))
-      .offset(offset)
+      .offset(Number(offset))
 
     const [messagesData] = await Promise.all([query])
     const serializedMessages = messagesData.map(m => serializeDrizzle(m))
+    const cursor = serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
+      ? serializedMessages[serializedMessages.length - 1].pkId
+      : null
 
     return await res.status(200).send({
       data: serializedMessages,
-      cursor: serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
-        ? serializedMessages[serializedMessages.length - 1].pkId
-        : null,
+      cursor,
       offset: serializedMessages.length !== 0 ? Number(offset) + Number(limit) : null
     })
   } catch (e) {
