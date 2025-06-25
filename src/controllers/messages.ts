@@ -232,8 +232,8 @@ export const download: RouteHandler = async (req, res) => {
           directPath: message.message?.stickerMessage?.directPath,
           url: `https://mmg.whatsapp.net${url}`
         },
-          'sticker',
-          {}
+        'sticker',
+        {}
         )
       }
     }
