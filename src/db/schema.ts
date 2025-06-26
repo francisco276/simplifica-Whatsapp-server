@@ -1,4 +1,4 @@
-import { pgTable, timestamp, varchar, text, serial, uniqueIndex, boolean, integer, bigint, jsonb, customType, index } from 'drizzle-orm/pg-core'
+import { pgTable, timestamp, varchar, text, serial, unique, uniqueIndex, boolean, integer, bigint, jsonb, customType, index } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { UserPreferencesConfig } from '@/types/preferences'
 
@@ -17,7 +17,7 @@ export const sessionTable = pgTable('sessions', {
   id: varchar('id', { length: 255 }).notNull(),
   data: text('data').notNull()
 }, (table) => [
-  uniqueIndex('unique_id_per_session_id').on(table.sessionId, table.id),
+  unique('unique_id_per_session_id').on(table.sessionId, table.id),
   index('session_id_index').on(table.sessionId)
 ])
 
