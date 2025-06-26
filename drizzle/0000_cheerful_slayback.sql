@@ -1,3 +1,9 @@
+CREATE TABLE "authorization" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"userId" text NOT NULL,
+	"work" text NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "chat" (
 	"pkId" serial PRIMARY KEY NOT NULL,
 	"sessionId" varchar(128) NOT NULL,
@@ -115,6 +121,13 @@ CREATE TABLE "messages" (
 	"reportingTokenInfo" jsonb
 );
 --> statement-breakpoint
+CREATE TABLE "preferences" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"userId" text NOT NULL,
+	"workspaceId" text NOT NULL,
+	"config" jsonb DEFAULT '{"notifications":{"onMessageSend":true}}'::jsonb NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "sessions" (
 	"pkId" serial PRIMARY KEY NOT NULL,
 	"sessionId" varchar(128) NOT NULL,
@@ -131,6 +144,8 @@ CREATE TABLE "workspaces" (
 	CONSTRAINT "workspaces_id_unique" UNIQUE("id")
 );
 --> statement-breakpoint
+ALTER TABLE "authorization" ADD CONSTRAINT "authorization_work_workspaces_id_fk" FOREIGN KEY ("work") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "preferences" ADD CONSTRAINT "preferences_workspaceId_workspaces_id_fk" FOREIGN KEY ("workspaceId") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_workspaceId_workspaces_id_fk" FOREIGN KEY ("workspaceId") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "unique_chat_id_per_session_id" ON "chat" USING btree ("sessionId","id");--> statement-breakpoint
 CREATE INDEX "chat_session_id_index" ON "chat" USING btree ("sessionId");--> statement-breakpoint
