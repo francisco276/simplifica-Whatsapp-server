@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '@/db'
-import { workspacesTable } from '@/db/schema'
+import { authorizationTable, workspacesTable } from '@/db/schema'
 import { Workspace } from '@/services/Workspace'
 
 export class WorkspaceManager {
@@ -18,8 +18,9 @@ export class WorkspaceManager {
     }
   }
 
-  public static async createWorkspace ({ id, name }: { id: string, name: string }): Promise<Workspace> {
+  public static async createWorkspace ({ id, name, userId }: { id: string, name: string, userId: string }): Promise<Workspace> {
     const [workspaceDb] = await db.insert(workspacesTable).values({ id, name }).returning()
+    await db.insert(authorizationTable).values({ userId, workspaceId: id })
 
     const workspace = new Workspace(workspaceDb)
 
