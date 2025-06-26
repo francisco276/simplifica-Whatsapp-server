@@ -16,13 +16,13 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
 }
 
 export const add: RouteHandler = async (req, res) => {
-  const { workspaceId, name } = req.body as { workspaceId: string, name: string }
+  const { workspaceId, name, userId } = req.body as { workspaceId: string, name: string, userId: string }
 
   try {
     const workspace = await WorkspaceManager.getWorkspace(workspaceId)
     if (workspace !== null && workspace !== undefined) throw new Error('Workspace already exists')
 
-    await WorkspaceManager.createWorkspace({ id: workspaceId, name })
+    await WorkspaceManager.createWorkspace({ id: workspaceId, name, userId })
 
     return await res.send({ ok: true, message: 'Workspace created succesfully' }).status(201)
   } catch (error) {
