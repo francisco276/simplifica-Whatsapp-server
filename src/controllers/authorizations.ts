@@ -70,7 +70,7 @@ export const update = async (request: FastifyRequest<{ Body: UpdateAutorizationB
       .values({
         userId,
         workspaceId
-      })
+      }).returning()
 
     return await reply.code(200).send({ authorizations })
   } catch (error) {
