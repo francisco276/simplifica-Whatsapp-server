@@ -26,10 +26,17 @@ export const get = async (request: FastifyRequest<{ Body: GetPreferencesBody }>,
         eq(preferencesTable.workspaceId, workspaceId)
       ))
     if (preferences === undefined) {
-      return await reply.code(404).send({ message: 'Preferences not found' })
+      const [preferences] = await db
+        .insert(preferencesTable)
+        .values({
+          userId,
+          workspaceId
+        })
+        .returning()
+      return await reply.status(200).send(preferences.config)
     }
 
-    return await reply.send(preferences.config)
+    return await reply.status(200).send(preferences.config)
   } catch (error) {
     request.log.error(error)
     return await reply.code(500).send({ message: 'Failed to retrieve preferences' })
