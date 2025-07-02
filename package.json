@@ -19,6 +19,7 @@
   "license": "ISC",
   "dependencies": {
     "@fastify/cors": "^10.0.2",
+    "@fastify/multipart": "^9.0.3",
     "@types/qrcode": "^1.5.5",
     "@whiskeysockets/baileys": "^6.7.9",
     "dotenv": "^16.4.7",
