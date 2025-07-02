@@ -1,9 +1,17 @@
 import Fastify from 'fastify'
+import fastifyMultipart from '@fastify/multipart'
 import cors from '@fastify/cors'
 import Routes from '@/routes'
 
 const app = Fastify({
   logger: true
+})
+
+app.register(fastifyMultipart, {
+  attachFieldsToBody: false,
+  limits: {
+    fileSize: 50 * 1024 * 1024 // 50 MB
+  }
 })
 
 app.register(cors, {})
