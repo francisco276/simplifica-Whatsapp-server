@@ -6,6 +6,7 @@ import { db } from '@/db'
 import { messagesTable } from '@/db/schema'
 import { serializeDrizzle } from '@/utils/drizzle'
 import { delay as delayMs } from '@/utils'
+import { handleFileUpload } from '@/utils/files'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
   try {
@@ -82,22 +83,83 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
   }
 }
 
+// export const send: RouteHandler = async (req, res) => {
+//   try {
+//     const { jid, type = 'number', message, options } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any, options: any }
+//     const { session } = req
+//
+//     await session.ensureConnected()
+//
+//     const validJid = await session.validJid(jid, type)
+//
+//     if (validJid === null) return await res.send({ error: 'JID does not exist' }).status(400)
+//     const binaryFields = ['document', 'image', 'video']
+//     for (const field of binaryFields) {
+//       if (field in message) {
+//         message[field] = restoreBinaryField(message[field])
+//       }
+//     }
+//
+//     const result = await session.session?.sendMessage(validJid, message, options).then(data => console.log({ data }))
+//     return await res.send(result).status(200)
+//   } catch (e) {
+//     console.log(e)
+//     const message = 'An error occurred during message send'
+//     return await res.send({ error: message }).status(500)
+//   }
+// }
+
 export const send: RouteHandler = async (req, res) => {
   try {
-    const { jid, type = 'number', message, options } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any, options: any }
+    const { fields, files } = await handleFileUpload(req.parts())
+    const { jid, message = '' } = fields
     const { session } = req
 
     await session.ensureConnected()
 
-    const validJid = await session.validJid(jid, type)
+    const validJid = await session.validJid(jid)
+    if (validJid === null) {
+      return await res.status(400).send({ error: 'JID does not exist' })
+    }
 
-    if (validJid === null) return await res.send({ error: 'JID does not exist' }).status(400)
+    if (files.length === 0) {
+      const result = await session.session?.sendMessage(validJid, { text: message })
+      return await res.status(200).send({ success: true, results: [result] })
+    }
 
-    const result = await session.session?.sendMessage(validJid, message, options)
-    return await res.send(result).status(200)
-  } catch (e) {
-    const message = 'An error occurred during message send'
-    return await res.send({ error: message }).status(500)
+    const results = await Promise.all(
+      files.map(async (file) => {
+        const base = {
+          caption: '',
+          mimetype: file.mimetype,
+          fileName: file.filename
+        }
+
+        if (file.mimetype.startsWith('image/')) {
+          return await session.session?.sendMessage(validJid, {
+            image: file.buffer,
+            ...base
+          })
+        }
+
+        if (file.mimetype.startsWith('video/')) {
+          return await session.session?.sendMessage(validJid, {
+            video: file.buffer,
+            ...base
+          })
+        }
+
+        return await session.session?.sendMessage(validJid, {
+          document: file.buffer,
+          ...base
+        })
+      })
+    )
+
+    return await res.status(200).send({ success: true, results })
+  } catch (err) {
+    console.error('[SEND MESSAGE ERROR]', err)
+    return await res.status(500).send({ error: 'An error occurred during message send' })
   }
 }
 
