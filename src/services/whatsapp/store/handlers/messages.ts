@@ -55,12 +55,18 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
 
         emitEvent('messages.upsert', clientId, { messages: processedMessages })
 
-        const chunks = [...Array(Math.ceil(processedMessages.length / 200))].map(_ => processedMessages.splice(0, 200))
+        // const chunks = [...Array(Math.ceil(processedMessages.length / 200))].map(_ => processedMessages.splice(0, 200))
 
-        for (const chunk of chunks) {
+        for (const message of processedMessages) {
           await tx
             .insert(messagesTable)
-            .values(chunk)
+            .values(message)
+            .onConflictDoUpdate({
+              target: [messagesTable.remoteJid, messagesTable.id, messagesTable.sessionId, messagesTable.workspaceId],
+              set: {
+                ...message
+              }
+            })
         }
       })
     } catch (e) {
