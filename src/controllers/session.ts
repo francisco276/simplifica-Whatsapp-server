@@ -9,7 +9,9 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
     return await res.send({ error: 'Workspace not found' }).status(404)
   }
 
-  return await res.send({ sessions: workspace.listSessions() }).status(200)
+  const sessions = await workspace.listSessions()
+
+  return await res.send({ sessions }).status(200)
 }
 
 export const find: RouteHandler = async (req, res): Promise<any> => {
@@ -46,7 +48,7 @@ export const add: RouteHandler = async (req, res) => {
     return await res.send({ error: 'Session already exists' }).status(400)
   }
 
-  const qr = await workspace.addSession({ sessionId, insert: true })
+  const qr = await workspace.addSession({ sessionId, insert: true, isSynced: true })
   try {
     return await res.send({ ok: true, message: 'Session created succesfully', qr }).status(201)
   } catch (error) {
