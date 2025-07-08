@@ -23,11 +23,13 @@ class WhatsAppService {
   public connectionState: Partial<ConnectionState> = { connection: 'close' }
   private socket: WASocket | undefined
   clientId: string
+  public isSynced: boolean
 
-  constructor ({ sessionId, workspaceId }: { sessionId: string, workspaceId: string }) {
+  constructor ({ sessionId, workspaceId, isSynced }: { sessionId: string, workspaceId: string, isSynced: boolean }) {
     this.sessionId = sessionId
     this.workspaceId = workspaceId
     this.clientId = `${workspaceId}-${sessionId}`
+    this.isSynced = isSynced
   }
 
   updateWaConnection (waStatus: WAStatus): void {
@@ -226,6 +228,10 @@ class WhatsAppService {
   async jidExists (jid: string, type: 'group' | 'number' = 'number'): Promise<boolean> {
     const validJid = await this.validJid(jid, type)
     return typeof validJid === 'string'
+  }
+
+  updateSyncStatus (isSynced: boolean): void {
+    this.isSynced = isSynced
   }
 }
 export default WhatsAppService
