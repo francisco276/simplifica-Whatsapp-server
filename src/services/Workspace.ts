@@ -16,21 +16,21 @@ export class Workspace {
 
   async getSessions (): Promise<void> {
     const storedSession = await db
-      .selectDistinct({ sessionId: sessionTable.sessionId })
+      .selectDistinctOn([sessionTable.sessionId])
       .from(sessionTable)
       .where(eq(sessionTable.workspaceId, this.id))
 
-    for (const { sessionId } of storedSession) {
+    for (const { sessionId, isSynced } of storedSession) {
       try {
-        await this.addSession({ sessionId })
+        await this.addSession({ sessionId, isSynced })
       } catch (error) {
         await this.deleteSession(sessionId)
       }
     }
   }
 
-  async addSession ({ sessionId, insert = false }: { sessionId: string, insert?: boolean }): Promise<string> {
-    const session = new WhatsAppService({ sessionId, workspaceId: this.id })
+  async addSession ({ sessionId, insert = false, isSynced }: { sessionId: string, insert?: boolean, isSynced: boolean }): Promise<string> {
+    const session = new WhatsAppService({ sessionId, workspaceId: this.id, isSynced })
 
     try {
       const qr = await session.addSession(insert, () => {
@@ -44,9 +44,19 @@ export class Workspace {
     }
   }
 
-  listSessions (): Array<{ id: string }> {
+  async listSessions (): Promise<Array<{ id: string, isSynced: boolean, status: string | undefined }>> {
+    const storedSession = await db
+      .selectDistinctOn([sessionTable.sessionId])
+      .from(sessionTable)
+      .where(eq(sessionTable.workspaceId, this.id))
+
+    storedSession.forEach(session => {
+      this.getSession(session.sessionId)?.updateSyncStatus(session.isSynced)
+    })
+
     return Array.from(Workspace.sessions.entries()).map(([id, session]) => ({
       id,
+      isSynced: session.isSynced,
       status: session.session?.waStatus
     }))
   }
