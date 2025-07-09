@@ -74,27 +74,7 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
         isLatest
       })
 
-      // If this is the latest sync batch, mark as not synced (user doesn't need to wait)
-      if (isLatest === true) {
-        await db
-          .update(sessionTable)
-          .set({
-            isSynced: false
-          })
-          .where(
-            and(
-              eq(sessionTable.sessionId, sessionId),
-              eq(sessionTable.workspaceId, workspaceId)
-            )
-          )
-
-        // Emit sync complete event to frontend
-        emitEvent('messaging-history.set', clientId, {
-          isSynced: false,
-          syncType,
-          isLatest: true
-        })
-      }
+      startSyncTimeout()
     } catch (e) {
       console.log('Error on session sync handler')
       if (e instanceof Error) {
