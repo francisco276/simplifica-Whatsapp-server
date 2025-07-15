@@ -14,7 +14,7 @@ export class AppError extends Error {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message: string) {
+  constructor (message: string) {
     super({
       name: 'NotFoundError',
       code: 'NOT_FOUND_ERROR',
@@ -25,7 +25,7 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-constructor(message: string) {
+  constructor (message: string) {
     super({
       name: 'ConflictError',
       code: 'Conflict_Error',
@@ -36,7 +36,7 @@ constructor(message: string) {
 }
 
 export class ValidationError extends AppError {
-  constructor(message: string) {
+  constructor (message: string) {
     super({
       name: 'ValidationError',
       code: 'VALIDATION_ERRROR',
@@ -47,7 +47,7 @@ export class ValidationError extends AppError {
 }
 
 export class MissingParameters extends AppError {
-constructor(message: string) {
+  constructor (message: string) {
     super({
       name: 'MissingParameters',
       code: 'MISSING_PARAMETERS',
