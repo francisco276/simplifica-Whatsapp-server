@@ -4,6 +4,6 @@ import { workspaces } from '@/controllers'
 export default function defineRoutes (fastify: FastifyInstance, _: any, done: Function): void {
   fastify.get('/:workspaceId', workspaces.find)
   fastify.post('/add', workspaces.add)
-  fastify.delete('/:worksspaceId', workspaces.del)
+  fastify.delete('/:workspaceId', workspaces.del)
   done()
 }
