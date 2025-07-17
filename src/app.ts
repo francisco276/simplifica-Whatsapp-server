@@ -4,7 +4,9 @@ import cors from '@fastify/cors'
 import Routes from '@/routes'
 
 const app = Fastify({
-  logger: true
+  logger: {
+    file: '/app/logs/app.log'
+  }
 })
 
 app.register(fastifyMultipart, {
