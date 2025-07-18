@@ -13,6 +13,8 @@ services:
       db:
         condition: service_healthy
     command: sh -c "npx drizzle-kit migrate && npm run start"
+    volumes:
+      - ./logs:/app/logs
   db:
     image: postgres:17.2
     restart: always
