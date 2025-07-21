@@ -30,7 +30,7 @@ export class WorkspaceManager {
     return workspace
   }
 
-  public static async getWorkspace (id: string): Promise<Workspace | undefined> {
+  public static async getWorkspace (id: string): Promise<Workspace> {
     const workspaceStore = WorkspaceManager.workspaces.get(id)
 
     if (workspaceStore !== null && workspaceStore !== undefined) return workspaceStore
