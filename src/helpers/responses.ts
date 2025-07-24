@@ -5,7 +5,7 @@ export const sendSuccessResponse = (reply: FastifyReply, data?: any, message?: s
     .status(statusCode)
     .send({
       ok: true,
-      ...(data !== undefined && { data }),
+      ...((data !== undefined && data !== null) && { data }),
       message
     })
 }
