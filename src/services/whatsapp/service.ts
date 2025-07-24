@@ -47,8 +47,11 @@ class WhatsAppService {
         db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId))),
         db.delete(messagesTable).where(and(eq(messagesTable.sessionId, this.sessionId), eq(messagesTable.workspaceId, this.workspaceId)))
       ])
-      const workspace = await WorkspaceManager.getWorkspace(this.workspaceId)
-      await workspace?.deleteSession(this.sessionId)
+
+      if (WorkspaceManager.exist(this.workspaceId)) {
+        const workspace = await WorkspaceManager.getWorkspace(this.workspaceId)
+        await workspace?.deleteSession(this.sessionId)
+      }
     } catch (e) {
       console.log(e, 'error on destroy')
     } finally {
