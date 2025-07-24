@@ -2,7 +2,8 @@ import type { RouteHandler } from 'fastify'
 import { WorkspaceManager } from '@/services/WorkspacesManager'
 import { ConflictError } from '@/errors/errors'
 import { sendSuccessResponse } from '@/helpers/responses'
-import { validateWorkspaceParam, validateWorkspaceBody } from '@/validations/params'
+import { validateWorkspaceBody } from '@/validations/body'
+import { validateWorkspaceParam } from '@/validations/params'
 import { handleError } from '@/helpers/errorHandler'
 
 export const find: RouteHandler = async (req, res): Promise<any> => {
