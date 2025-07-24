@@ -56,3 +56,14 @@ export class MissingParameters extends AppError {
     })
   }
 }
+
+export class MessageError extends AppError {
+  constructor (message: string) {
+    super({
+      name: 'MessageError',
+      code: 'MESSAGE_ERROR',
+      statusCode: 400,
+      message
+    })
+  }
+}
