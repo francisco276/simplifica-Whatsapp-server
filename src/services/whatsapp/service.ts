@@ -120,7 +120,6 @@ class WhatsAppService {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
     this.socket = makeWASocket({
-      printQRInTerminal: true,
       browser: ['Monday', 'Monday App', 'Monday Integration'],
       auth: state,
       syncFullHistory: true,
