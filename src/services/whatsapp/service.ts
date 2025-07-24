@@ -205,8 +205,10 @@ class WhatsAppService {
       if (this.session === undefined) return null
 
       if (type === 'number') {
-        const [result] = await this.session.onWhatsApp(jid)
-        if (result?.exists) {
+        const jids = await this.session.onWhatsApp(jid)
+        if (jids === undefined) return null
+        const [result] = jids
+        if (result?.exists === true) {
           return result.jid
         } else {
           return null
