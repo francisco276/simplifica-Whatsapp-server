@@ -56,4 +56,8 @@ export class WorkspaceManager {
 
     return deleted
   }
+
+  public static exist (id: string): boolean {
+    return WorkspaceManager.workspaces.has(id)
+  }
 }
