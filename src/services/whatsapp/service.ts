@@ -50,7 +50,7 @@ class WhatsAppService {
 
       if (WorkspaceManager.exist(this.workspaceId)) {
         const workspace = await WorkspaceManager.getWorkspace(this.workspaceId)
-        await workspace?.deleteSession(this.sessionId)
+        if (workspace.sessionExists(this.sessionId)) await workspace?.deleteSession(this.sessionId)
       }
     } catch (e) {
       console.log(e, 'error on destroy')
