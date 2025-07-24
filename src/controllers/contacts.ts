@@ -2,6 +2,8 @@ import type { RouteHandler } from 'fastify'
 import { eq, and, desc } from 'drizzle-orm'
 import { db } from '@/db'
 import { contactTable } from '@/db/schema'
+import { handleError } from '@/helpers/errorHandler'
+import { sendSuccessResponse } from '@/helpers/responses'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
   const { workspace, session } = req
@@ -16,10 +18,9 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
         desc(contactTable.name)
       )
 
-    return await res.send({ contacts }).status(200)
+    await sendSuccessResponse(res, { contacts })
   } catch (e) {
-    console.log(e, 'error fetchin contacts')
-    return await res.send({ error: 'Error fetching contacts' }).status(500)
+    await handleError(e, res)
   }
 }
 
@@ -39,13 +40,16 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
 
     const contact = contacts[0]
 
-    await session.ensureConnected()
+    if (contact === undefined) {
+      return await sendSuccessResponse(res, { contacts: [{ id }] })
+    }
 
+    await session.ensureConnected()
     const image = await session.session?.profilePictureUrl(contact.id, 'preview').catch(() => '') ?? ''
 
-    return await res.send({ contacts: [{ ...contact, image }] }).status(200)
+    await sendSuccessResponse(res, { contacts: [{ ...contact, image }] })
   } catch (e) {
-    return await res.send({ error: 'Error fetching chats' }).status(500)
+    await handleError(e, res)
   }
 }
 
@@ -57,12 +61,8 @@ export const valid: RouteHandler = async (req, res): Promise<any> => {
 
     const exist = await session.jidExists(id)
 
-    if (!exist) {
-      return await res.send({ isValid: false }).status(404)
-    }
-
-    return await res.send({ isValid: true }).status(200)
+    await sendSuccessResponse(res, { isValid: exist })
   } catch (error) {
-    return await res.send({ error: 'Error is a invalid chat number' }).status(500)
+    await handleError(error, res)
   }
 }
