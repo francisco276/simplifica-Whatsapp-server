@@ -54,7 +54,9 @@ export class Workspace {
       .where(eq(sessionTable.workspaceId, this.id))
 
     storedSession.forEach(session => {
-      this.getSession(session.sessionId)?.updateSyncStatus(session.isSynced)
+      if (this.sessionExists(session.sessionId)) {
+        this.getSession(session.sessionId)?.updateSyncStatus(session.isSynced)
+      }
     })
 
     return Array.from(Workspace.sessions.entries()).map(([id, session]) => ({
