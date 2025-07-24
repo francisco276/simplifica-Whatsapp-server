@@ -46,7 +46,7 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
     }, 30000) // 30 seconds timeout
   }
 
-  const messagingHistorySet: BaileysEventHandler<'messaging-history.set'> = async ({ syncType, isLatest }) => {
+  const messagingHistorySet: BaileysEventHandler<'messaging-history.set'> = async ({ syncType, isLatest, progress }) => {
     try {
       // Clear any existing timeout since we received an event
       if (syncTimeout !== null) {
@@ -74,7 +74,9 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
         isLatest
       })
 
-      startSyncTimeout()
+      if (progress === 100) {
+        startSyncTimeout()
+      }
     } catch (e) {
       console.log('Error on session sync handler')
       if (e instanceof Error) {
