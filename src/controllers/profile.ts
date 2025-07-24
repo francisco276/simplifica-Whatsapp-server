@@ -20,14 +20,12 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
     await session.ensureConnected()
 
     const { id, name, notify } = session.session.user
-    console.log({ user: session.session.user })
 
     let image: string | undefined
     try {
       image = await session.session.profilePictureUrl(id, 'preview')
     } catch (err) {
       image = ''
-      console.warn('Error fetching profile picture:')
     }
     await sendSuccessResponse(res, { user: { name: name ?? notify, image, ...session.session.user } })
   } catch (error) {

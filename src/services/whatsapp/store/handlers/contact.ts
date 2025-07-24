@@ -26,7 +26,6 @@ export default function contactHandler (sessionId: string, workspaceId: string, 
       await Promise.all(promises)
     } catch (e) {
       console.log(e)
-      console.log('Error on set contacts')
     }
   }
 
@@ -62,7 +61,6 @@ export default function contactHandler (sessionId: string, workspaceId: string, 
           ))
       } catch (e) {
         console.log({ e }, 'update contact')
-        console.log('error')
       }
     }
   }

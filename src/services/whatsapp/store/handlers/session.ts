@@ -38,7 +38,6 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
           isLatest: false
         })
       } catch (e) {
-        console.log('Error on sync timeout update')
         if (e instanceof Error) {
           emitEvent('messaging-history.set', clientId, undefined, 'error', `An error occurred during sync timeout: ${e.message}`)
         }
@@ -78,7 +77,6 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
         startSyncTimeout()
       }
     } catch (e) {
-      console.log('Error on session sync handler')
       if (e instanceof Error) {
         emitEvent('messaging-history.set', clientId, undefined, 'error', `An error occurred during session sync: ${e.message}`)
       }

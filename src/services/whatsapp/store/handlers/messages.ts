@@ -71,7 +71,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
       })
     } catch (e) {
       if (e instanceof Error) {
-        console.log('Error on set messages', e)
         emitEvent(
           'messages.upsert',
           clientId,
@@ -116,7 +115,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
             const isValidAuthor = authorID !== '' && authorID !== 'me'
 
             if (type === 'notify' && isValidAuthor) {
-              console.log('notif', message.message, clientId)
               emitEvent('chats.upsert', clientId,
                 {
                   id: jid,
@@ -127,7 +125,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
             }
           } catch (e) {
             if (e instanceof Error) {
-              console.log('Error on upsert messages', e)
               emitEvent(
                 'messages.upsert',
                 clientId,
@@ -202,7 +199,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
         })
       } catch (e) {
         if (e instanceof Error) {
-          console.log('Error on update message', e)
           emitEvent(
             'messages.update',
             clientId,
@@ -245,7 +241,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
       emitEvent('messages.delete', clientId, { message: item })
     } catch (e) {
       if (e instanceof Error) {
-        console.log('Error en delete message', e)
         emitEvent(
           'messages.delete',
           clientId,
@@ -309,7 +304,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
         emitEvent('message-receipt.update', clientId, { message: { key, receipt } })
       } catch (e) {
         if (e instanceof Error) {
-          console.log('Error on update receipt', e)
           emitEvent(
             'message-receipt.update',
             clientId,
@@ -366,7 +360,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
         })
       } catch (e) {
         if (e instanceof Error) {
-          console.log('Error on update reaction', e)
           emitEvent(
             'messages.reaction',
             clientId,

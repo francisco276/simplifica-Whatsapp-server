@@ -22,7 +22,6 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
       eq(messagesTable.workspaceId, workspaceId)
     ]
     if (cursor !== undefined) {
-      console.log({ cursor })
       filters.push(lt(messagesTable.pkId, Number(cursor)))
     }
 
