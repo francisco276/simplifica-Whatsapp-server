@@ -7,10 +7,14 @@ import { messagesTable } from '@/db/schema'
 import { serializeDrizzle } from '@/utils/drizzle'
 import { delay as delayMs } from '@/utils'
 import { handleFileUpload } from '@/utils/files'
+import { sendSuccessResponse } from '@/helpers/responses'
+import { handleError } from '@/helpers/errorHandler'
+import { validateSessionParam } from '@/validations/params'
+import { MessageError } from '@/errors/errors'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
   try {
-    const { sessionId, workspaceId } = req.params as { sessionId: string, workspaceId: string }
+    const { sessionId, workspaceId } = validateSessionParam(req)
     const { cursor = undefined, limit = 25 } = req.query as { cursor: boolean | undefined, limit: number }
 
     const filters = [
@@ -18,7 +22,6 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
       eq(messagesTable.workspaceId, workspaceId)
     ]
     if (cursor !== undefined) {
-      console.log({ cursor })
       filters.push(lt(messagesTable.pkId, Number(cursor)))
     }
 
@@ -32,7 +35,7 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
     const messagesData = await query
     const serializedMessages = messagesData.map(m => serializeDrizzle(m))
 
-    return await res.status(200).send({
+    await sendSuccessResponse(res, {
       data: serializedMessages,
       cursor:
         serializedMessages.length !== 0 && serializedMessages.length === Number(limit)
@@ -40,8 +43,7 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
           : null
     })
   } catch (e) {
-    const message = 'An error occurred during message list'
-    return await res.status(500).send({ error: message })
+    await handleError(e, res, 'An error occurred during message list')
   }
 }
 
@@ -72,14 +74,13 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
       ? serializedMessages[serializedMessages.length - 1].pkId
       : null
 
-    return await res.status(200).send({
+    await sendSuccessResponse(res, {
       data: serializedMessages,
       cursor,
       offset: serializedMessages.length !== 0 ? Number(offset) + Number(limit) : null
     })
   } catch (e) {
-    const message = 'An error occurred during message list'
-    return await res.status(500).send({ error: message })
+    await handleError(e, res, 'An error occurred during message list')
   }
 }
 
@@ -119,12 +120,12 @@ export const send: RouteHandler = async (req, res) => {
 
     const validJid = await session.validJid(jid)
     if (validJid === null) {
-      return await res.status(400).send({ error: 'JID does not exist' })
+      throw new MessageError('Message JID does not exist or is not valid')
     }
 
     if (files.length === 0) {
       const result = await session.session?.sendMessage(validJid, { text: message })
-      return await res.status(200).send({ success: true, results: [result] })
+      await sendSuccessResponse(res, { success: true, results: [result] })
     }
 
     const results = await Promise.all(
@@ -156,10 +157,9 @@ export const send: RouteHandler = async (req, res) => {
       })
     )
 
-    return await res.status(200).send({ success: true, results })
+    await sendSuccessResponse(res, { success: true, results })
   } catch (err) {
-    console.error('[SEND MESSAGE ERROR]', err)
-    return await res.status(500).send({ error: 'An error occurred during message send' })
+    await handleError(err, res, 'An error occurred during send a message')
   }
 }
 
@@ -221,14 +221,15 @@ export const deleteMessage: RouteHandler = async (req, res) => {
     const { jid, type = 'number', message } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any }
 
     const exists = await session.jidExists(jid, type)
-    if (!exists) return await res.send({ error: 'JID does not exist' }).status(400)
+    if (!exists) {
+      throw new MessageError('Message JID does not exist or is not valid')
+    }
 
     const result = await session.session?.sendMessage(jid, { delete: message })
 
-    return await res.send(result).status(200)
+    await sendSuccessResponse(res, result)
   } catch (e) {
-    const message = 'An error occurred during message delete'
-    return await res.send({ error: message }).status(500)
+    await handleError(e, res, 'An error occurred during message delete')
   }
 }
 
@@ -254,27 +255,23 @@ export const deleteMessageForMe: RouteHandler = async (req, res) => {
     const { jid, type = 'number', message } = req.body as { jid: string, type: 'number' | 'group' | undefined, message: any }
 
     const exists = await session.jidExists(jid, type)
-    if (!exists) return await res.send({ error: 'JID does not exist' }).status(400)
+    if (!exists) {
+      throw new MessageError('Message JID does not exist or is not valid')
+    }
 
     const result = await session.session?.chatModify({ deleteForMe: { deleteMedia: true, key: message.key, timestamp: message.timestamp } }, jid)
 
-    return await res.status(200).send(result)
+    await sendSuccessResponse(res, result)
   } catch (e) {
-    const message = 'An error occurred during message delete'
-    return await res.send({ error: message }).status(500)
+    await handleError(e, res, 'An error occurred during message delete')
   }
 }
 
 export const download: RouteHandler = async (req, res) => {
   try {
     const message = req.body as WAMessage
-
-    if (message === undefined) {
-      return await res.send({ error: 'Message not found' }).status(400)
-    }
-
-    if (message.message === undefined || message.message === null) {
-      return await res.send({ error: 'Message not found' }).status(400)
+    if (message === undefined || message.message === undefined || message.message === null) {
+      throw new MessageError('Message not found or invalid format')
     }
 
     const type = Object.keys(message.message)[0] as keyof proto.IMessage
@@ -301,7 +298,7 @@ export const download: RouteHandler = async (req, res) => {
     }
 
     if (content.mimetype === undefined) {
-      return await res.send({ error: 'Mimetype not found' }).status(400)
+      throw new MessageError('Message content does not have a mimetype or is not supported')
     }
 
     return await res
@@ -309,7 +306,6 @@ export const download: RouteHandler = async (req, res) => {
       .send(buffer ?? downloadedContent)
       .code(200)
   } catch (e) {
-    const message = 'An error occured during message media download'
-    return await res.send({ error: message }).status(500)
+    await handleError(e, res, 'An error occured during message media download')
   }
 }

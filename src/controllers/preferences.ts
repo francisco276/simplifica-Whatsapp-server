@@ -3,6 +3,8 @@ import { UserPreferencesConfig } from '@/types/preferences'
 import { db } from '@/db'
 import { preferencesTable } from '@/db/schema'
 import { and, eq } from 'drizzle-orm'
+import { sendSuccessResponse } from '@/helpers/responses'
+import { handleError } from '@/helpers/errorHandler'
 
 interface UpdatePreferencesBody {
   userId: string
@@ -33,13 +35,11 @@ export const get = async (request: FastifyRequest<{ Body: GetPreferencesBody }>,
           workspaceId
         })
         .returning()
-      return await reply.status(200).send(preferences.config)
+      return await sendSuccessResponse(reply, preferences.config)
     }
-
-    return await reply.status(200).send(preferences.config)
+    sendSuccessResponse(reply, preferences.config)
   } catch (error) {
-    request.log.error(error)
-    return await reply.code(500).send({ message: 'Failed to retrieve preferences' })
+    handleError(error, reply, 'Failed to retrieve preferences')
   }
 }
 
@@ -82,10 +82,8 @@ export const update = async (request: FastifyRequest<{ Body: UpdatePreferencesBo
         eq(preferencesTable.workspaceId, workspaceId)
       )).returning()
 
-    return await reply.code(200).send(updatedPreference.config)
+    sendSuccessResponse(reply, updatedPreference.config)
   } catch (error) {
-    console.log({ error })
-    request.log.error(error)
-    return await reply.code(500).send({ message: 'Server error' })
+    handleError(error, reply, 'Failed to update preferences')
   }
 }

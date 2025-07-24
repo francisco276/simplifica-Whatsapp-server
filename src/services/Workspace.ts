@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import WhatsAppService from './whatsapp/service'
 import { db } from '@/db'
 import { sessionTable } from '@/db/schema'
+import { NotFoundError } from '@/errors/errors'
 
 export class Workspace {
   public id: string
@@ -61,14 +62,24 @@ export class Workspace {
     }))
   }
 
-  getSession (sessionId: string): WhatsAppService | undefined {
-    return Workspace.sessions.get(sessionId)
+  getSession (sessionId: string): WhatsAppService {
+    const session = Workspace.sessions.get(sessionId)
+
+    if (session === undefined) {
+      throw new NotFoundError('Session not found')
+    }
+
+    return session
   }
 
   async deleteSession (sessionId: string): Promise<void> {
     const session = Workspace.sessions.get(sessionId)
-    if (session?.connectionState.connection === 'open') {
-      await session?.destroy()
+    if (session === undefined) {
+      throw new NotFoundError('Session not found')
+    }
+
+    if (session.connectionState.connection === 'open') {
+      await session.destroy()
     }
     Workspace.sessions.delete(sessionId)
   }

@@ -47,8 +47,11 @@ class WhatsAppService {
         db.delete(contactTable).where(and(eq(contactTable.sessionId, this.sessionId), eq(contactTable.workspaceId, this.workspaceId))),
         db.delete(messagesTable).where(and(eq(messagesTable.sessionId, this.sessionId), eq(messagesTable.workspaceId, this.workspaceId)))
       ])
-      const workspace = await WorkspaceManager.getWorkspace(this.workspaceId)
-      await workspace?.deleteSession(this.sessionId)
+
+      if (WorkspaceManager.exist(this.workspaceId)) {
+        const workspace = await WorkspaceManager.getWorkspace(this.workspaceId)
+        await workspace?.deleteSession(this.sessionId)
+      }
     } catch (e) {
       console.log(e, 'error on destroy')
     } finally {
@@ -117,7 +120,6 @@ class WhatsAppService {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
     this.socket = makeWASocket({
-      printQRInTerminal: true,
       browser: ['Monday', 'Monday App', 'Monday Integration'],
       auth: state,
       syncFullHistory: true,
@@ -188,14 +190,11 @@ class WhatsAppService {
   async ensureConnected (): Promise<void> {
     const isSocketOpen = this.session?.ws.isOpen
     if (isSocketOpen === false) {
-      console.warn('[Session] Socket not active. Try to connect...')
       await this.addSession()
 
       try {
         await this.session?.waitForSocketOpen()
-        console.log('[Session] Reconectado correctamente.')
       } catch (error) {
-        console.error('[Session] Error al reconectar socket:', error)
         throw new Error('No se pudo reconectar con WhatsApp.')
       }
     }

@@ -54,7 +54,6 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
         emitEvent('chats.set', clientId, { chats: processedChats })
       })
     } catch (e) {
-      console.log('Error on save chat')
       if (e instanceof Error) {
         emitEvent('chats.set', clientId, undefined, 'error', `An error occured during chats set: ${e.message}`)
       }
@@ -91,7 +90,6 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
       if (e instanceof Error) {
         emitEvent('chats.upsert', clientId, undefined, 'error', `An error occured during chats upsert: ${e.message}`)
       }
-      console.log('Error on upsert chats')
     }
   }
 
@@ -146,7 +144,6 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
         if (e instanceof Error) {
           emitEvent('chats.update', clientId, undefined, 'error', `An error occured during chats update: ${e.message}`)
         }
-        console.log('Error on update chats')
       }
     }
   }
@@ -164,7 +161,6 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
       if (e instanceof Error) {
         emitEvent('chats.delete', clientId, undefined, 'error', `An error occured during chats delete: ${e.message}`)
       }
-      console.log('Error on delete chats')
     }
   }
 

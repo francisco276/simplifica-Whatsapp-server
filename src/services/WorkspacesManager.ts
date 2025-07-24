@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { authorizationTable, workspacesTable } from '@/db/schema'
 import { Workspace } from '@/services/Workspace'
+import { NotFoundError } from '@/errors/errors'
 
 export class WorkspaceManager {
   private static workspaces: Map<string, Workspace> = new Map<string, Workspace>()
@@ -29,14 +30,16 @@ export class WorkspaceManager {
     return workspace
   }
 
-  public static async getWorkspace (id: string): Promise<Workspace | undefined> {
+  public static async getWorkspace (id: string): Promise<Workspace> {
     const workspaceStore = WorkspaceManager.workspaces.get(id)
 
     if (workspaceStore !== null && workspaceStore !== undefined) return workspaceStore
 
     const [workspaceDb] = await db.select().from(workspacesTable).where(eq(workspacesTable.id, id))
 
-    if (workspaceDb === undefined) return undefined
+    if (workspaceDb === undefined) {
+      throw new NotFoundError('Workspace not found')
+    }
 
     const workspace = new Workspace(workspaceDb)
 
@@ -52,5 +55,9 @@ export class WorkspaceManager {
     }
 
     return deleted
+  }
+
+  public static exist (id: string): boolean {
+    return WorkspaceManager.workspaces.has(id)
   }
 }

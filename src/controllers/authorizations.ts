@@ -2,6 +2,8 @@ import type { FastifyRequest, FastifyReply } from 'fastify'
 import { db } from '@/db'
 import { authorizationTable } from '@/db/schema'
 import { and, eq } from 'drizzle-orm'
+import { sendSuccessResponse } from '@/helpers/responses'
+import { handleError } from '@/helpers/errorHandler'
 
 interface GetAuthorizationBody {
   workspaceId: string
@@ -27,10 +29,9 @@ export const get = async (request: FastifyRequest<{ Body: GetAuthorizationBody }
         eq(authorizationTable.workspaceId, workspaceId)
       ))
 
-    return await reply.send({ authorizations })
+    await sendSuccessResponse(reply, { authorizations })
   } catch (error) {
-    request.log.error(error)
-    return await reply.code(500).send({ message: 'Failed to retrieve authorizations' })
+    await handleError(error, reply, 'Failed to retrieve authorizations')
   }
 }
 
@@ -45,10 +46,9 @@ export const find = async (request: FastifyRequest<{ Body: FindAuthorizationBody
         eq(authorizationTable.userId, userId)
       ))
 
-    return await reply.send({ authorizations })
+    await sendSuccessResponse(reply, { authorizations })
   } catch (error) {
-    request.log.error(error)
-    return await reply.code(500).send({ message: 'Failed to retrieve authorizations' })
+    await handleError(error, reply, 'Failed to retrieve authorizations')
   }
 }
 
@@ -62,7 +62,8 @@ export const update = async (request: FastifyRequest<{ Body: UpdateAutorizationB
         .where(and(
           eq(authorizationTable.workspaceId, workspaceId)
         ))
-      return await reply.code(200).send({ message: 'Authorization deleted' })
+
+      await sendSuccessResponse(reply, null, 'Authorization was deleted successfully')
     }
 
     const authorizations = await db
@@ -72,9 +73,9 @@ export const update = async (request: FastifyRequest<{ Body: UpdateAutorizationB
         workspaceId
       }).returning()
 
-    return await reply.code(200).send({ authorizations })
+    await sendSuccessResponse(reply, { authorizations })
   } catch (error) {
     request.log.error(error)
-    return await reply.code(500).send({ message: 'Server error' })
+    await handleError(error, reply, 'Failed to update an authorization')
   }
 }

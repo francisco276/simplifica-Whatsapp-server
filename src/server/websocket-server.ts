@@ -42,7 +42,6 @@ export class SocketServer {
       const isValidWorkspace = typeof workspaceId === 'string'
 
       if (!isValidSession || !isValidWorkspace) {
-        console.log('Invalid connection attempt: sessionId or workspaceId is null or undefined')
         socket.disconnect(true)
         return
       }
@@ -56,7 +55,6 @@ export class SocketServer {
 
       socket.on('disconnect', () => {
         this.removeClient(clientId, socket.id)
-        console.log(`Socket disconnected: session_id=${clientId}`)
       })
     })
   }
@@ -85,8 +83,6 @@ export class SocketServer {
   }
 
   public emitEvent (event: EventsType, clientId: string, data: unknown): void {
-    console.log(`Emitting event ${event} to client ${clientId}`)
-
     this.io.to(clientId).emit(event, { event, clientId, data })
   }
 
