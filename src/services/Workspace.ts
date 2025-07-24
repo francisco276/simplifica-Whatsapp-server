@@ -25,7 +25,9 @@ export class Workspace {
       try {
         await this.addSession({ sessionId, isSynced })
       } catch (error) {
-        await this.deleteSession(sessionId)
+        if (this.sessionExists(sessionId)) {
+          await this.deleteSession(sessionId)
+        }
       }
     }
   }
