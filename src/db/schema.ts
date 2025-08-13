@@ -1,4 +1,4 @@
-import { pgTable, timestamp, varchar, text, serial, unique, uniqueIndex, boolean, integer, bigint, jsonb, customType, index } from 'drizzle-orm/pg-core'
+import { pgTable, timestamp, varchar, text, serial, unique, uniqueIndex, boolean, integer, bigint, jsonb, customType, index, pgEnum } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { UserPreferencesConfig } from '@/types/preferences'
 
@@ -188,11 +188,16 @@ export const messagesTable = pgTable('messages', {
   uniqueIndex('unique_contact_id_per_session_id_and_workspace_id').on(table.sessionId, table.workspaceId, table.remoteJid, table.id)
 ])
 
+export const userRoleEnum = pgEnum('user_role', ['admin', 'user', 'reader'])
+
 export const authorizationTable = pgTable('authorization', {
   id: serial('id').primaryKey(),
   userId: text('userId').notNull(),
-  workspaceId: text('work').notNull().references(() => workspacesTable.id, { onDelete: 'cascade' })
-})
+  workspaceId: text('work').notNull().references(() => workspacesTable.id, { onDelete: 'cascade' }),
+  role: userRoleEnum('role').notNull().default('user')
+}, (table) => [
+  unique('unique_user_on_workspace').on(table.workspaceId, table.userId)
+])
 
 export const auhothorizationRelations = relations(authorizationTable, ({ one }) => ({
   workspace: one(workspacesTable, {
