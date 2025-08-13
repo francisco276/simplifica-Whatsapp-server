@@ -59,7 +59,7 @@ class WhatsAppService {
     }
   }
 
-  async handleConnectionClose (insert?: boolean, callback: () => void = () => { }): Promise<void> {
+  async handleConnectionClose (createdBy: string, insert?: boolean, callback: () => void = () => { }): Promise<void> {
     const code = (this.connectionState.lastDisconnect?.error as Boom)?.output?.statusCode
     const restartRequired = code === DisconnectReason.restartRequired || code === DisconnectReason.connectionLost
     const doNotReconnect = !this.shouldReconnect()
@@ -93,7 +93,7 @@ class WhatsAppService {
 
     if (restartRequired || code === DisconnectReason.forbidden || code === DisconnectReason.connectionClosed) {
       setTimeout(() => {
-        this.addSession(insert, callback).catch(console.error)
+        this.addSession(createdBy, insert, callback).catch(console.error)
       }, restartRequired ? 0 : 30000)
     }
   }
@@ -116,7 +116,7 @@ class WhatsAppService {
     return undefined // This is because is not necesary a new qr
   }
 
-  async addSession (insert?: boolean, callback: () => void = () => { }): Promise<any> {
+  async addSession (createdBy: string, insert?: boolean, callback: () => void = () => { }): Promise<any> {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
     this.socket = makeWASocket({
@@ -145,7 +145,8 @@ class WhatsAppService {
       id: 'creds',
       workspaceId: this.workspaceId,
       sessionId: this.sessionId,
-      data: JSON.stringify({})
+      data: JSON.stringify({}),
+      createdBy
     }).onConflictDoNothing()
 
     const qrPromise = new Promise((resolve, reject) => {
@@ -161,7 +162,7 @@ class WhatsAppService {
         }
 
         if (connection === 'close') {
-          this.handleConnectionClose(insert, callback).catch(() => console.log('Error on handle connextion'))
+          this.handleConnectionClose(createdBy, insert, callback).catch(() => console.log('Error on handle connextion'))
         }
         if (connection === 'connecting') this.updateWaConnection(WAStatus.PullingWAData)
 
@@ -187,10 +188,10 @@ class WhatsAppService {
     return false
   }
 
-  async ensureConnected (): Promise<void> {
+  async ensureConnected (createdBy: string): Promise<void> {
     const isSocketOpen = this.session?.ws.isOpen
     if (isSocketOpen === false) {
-      await this.addSession()
+      await this.addSession('')
 
       try {
         await this.session?.waitForSocketOpen()
