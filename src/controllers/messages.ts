@@ -10,7 +10,9 @@ import { handleFileUpload } from '@/utils/files'
 import { sendSuccessResponse } from '@/helpers/responses'
 import { handleError } from '@/helpers/errorHandler'
 import { validateSessionParam } from '@/validations/params'
-import { MessageError } from '@/errors/errors'
+import { AuthorizationError, MessageError } from '@/errors/errors'
+import { getRoleInformation } from '@/utils/authorization'
+import { getAuthorizationUser } from '@/services/authorizations'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
   try {
@@ -112,11 +114,19 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
 
 export const send: RouteHandler = async (req, res) => {
   try {
+    const { user: { userId } } = req
     const { fields, files } = await handleFileUpload(req.parts())
     const { jid, message = '' } = fields
-    const { session } = req
+    const { session, workspace } = req
 
-    await session.ensureConnected()
+    const user = await getAuthorizationUser({ workspaceId: workspace.id, userId })
+    const roleInformation = getRoleInformation(user)
+
+    if (!roleInformation.sendMessage) {
+      throw new AuthorizationError('User is not authorized to send a message')
+    }
+
+    await session.ensureConnected(userId)
 
     const validJid = await session.validJid(jid)
     if (validJid === null) {

@@ -35,7 +35,15 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
 
 export const add: RouteHandler = async (req, res) => {
   try {
+    const { user: { userId } } = req
     const { workspaceId, sessionId } = validateSessionBody(req)
+
+    const user = await getAuthorizationUser({ workspaceId, userId })
+    const roleInformation = getRoleInformation(user)
+
+    if (!roleInformation.addSession) {
+      throw new AuthorizationError('User is not authorized to add a session')
+    }
 
     const workspace = await WorkspaceManager.getWorkspace(workspaceId)
 
@@ -43,7 +51,7 @@ export const add: RouteHandler = async (req, res) => {
       throw new ConflictError('Session already exists')
     }
 
-    const qr = await workspace.addSession({ sessionId, insert: true, isSynced: true })
+    const qr = await workspace.addSession({ sessionId, insert: true, isSynced: true, userId })
 
     await sendSuccessResponse(res, { qr }, 'Session created successfully')
   } catch (error) {
@@ -53,7 +61,15 @@ export const add: RouteHandler = async (req, res) => {
 
 export const del: RouteHandler = async (req, res) => {
   try {
+    const { user: { userId } } = req
     const { workspaceId, sessionId } = validateSessionBody(req)
+
+    const user = await getAuthorizationUser({ workspaceId, userId })
+    const roleInformation = getRoleInformation(user)
+
+    if (!roleInformation.removeSession) {
+      throw new AuthorizationError('User is not authorized to remove a session')
+    }
 
     const workspace = await WorkspaceManager.getWorkspace(workspaceId)
 
