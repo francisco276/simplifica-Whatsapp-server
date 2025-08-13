@@ -3,7 +3,7 @@ import { relations } from 'drizzle-orm'
 import { UserPreferencesConfig } from '@/types/preferences'
 
 export const workspacesTable = pgTable('workspaces', {
-  id: text('id').unique().notNull().primaryKey(),
+  id: text('id').notNull().primaryKey(),
   name: varchar('name', { length: 500 }).notNull(),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull()
