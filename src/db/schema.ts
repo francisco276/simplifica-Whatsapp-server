@@ -218,6 +218,9 @@ export const preferencesTable = pgTable('preferences', {
     .default({
       notifications: {
         onMessageSend: true
+      },
+      privacy: {
+        doNotSyncPreviousChats: false
       }
     })
 })
