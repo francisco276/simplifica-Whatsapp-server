@@ -1,8 +1,11 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, notLike } from 'drizzle-orm'
 import WhatsAppService from './whatsapp/service'
 import { db } from '@/db'
-import { sessionTable } from '@/db/schema'
+import { sessionAccessTable, sessionTable } from '@/db/schema'
 import { NotFoundError } from '@/errors/errors'
+import { sessionAccess } from '@/controllers'
+import { getRoleInformation } from '@/utils/authorization'
+import { getAuthorizationUser } from './authorizations'
 
 export class Workspace {
   public id: string
@@ -19,11 +22,16 @@ export class Workspace {
     const storedSession = await db
       .selectDistinctOn([sessionTable.sessionId])
       .from(sessionTable)
-      .where(eq(sessionTable.workspaceId, this.id))
+      .where(
+        and(
+          eq(sessionTable.workspaceId, this.id),
+          isNotNull(sessionTable.createdBy)
+        )
+      )
 
-    for (const { sessionId, isSynced } of storedSession) {
+    for (const { sessionId, isSynced, createdBy } of storedSession) {
       try {
-        await this.addSession({ sessionId, isSynced })
+        await this.addSession({ sessionId, isSynced, userId: createdBy })
       } catch (error) {
         if (this.sessionExists(sessionId)) {
           await this.deleteSession(sessionId)
@@ -32,26 +40,58 @@ export class Workspace {
     }
   }
 
-  async addSession ({ sessionId, insert = false, isSynced }: { sessionId: string, insert?: boolean, isSynced: boolean }): Promise<string> {
+  async addSession ({ sessionId, insert = false, isSynced, userId }: { sessionId: string, insert?: boolean, isSynced: boolean, userId: string }): Promise<string> {
     const session = new WhatsAppService({ sessionId, workspaceId: this.id, isSynced })
 
     try {
-      const qr = await session.addSession(insert, () => {
+      const qr = await session.addSession(userId, insert, () => {
         Workspace.sessions.set(sessionId, session)
       })
 
       return qr
     } catch (error) {
+      console.log(error)
       Workspace.sessions.delete(sessionId)
       throw new Error('Session not created try again')
     }
   }
 
-  async listSessions (): Promise<Array<{ id: string, isSynced: boolean, status: string | undefined }>> {
+  async listSessions ({ userId }: { userId: string }): Promise<Array<{ id: string, isSynced: boolean, status: string | undefined }>> {
+    const user = await getAuthorizationUser({ workspaceId: this.id, userId })
+
+    const sessions = await db
+      .select()
+      .from(sessionAccessTable)
+      .where(
+        and(
+          eq(sessionAccessTable.workspaceId, this.id),
+          eq(sessionAccessTable.userId, userId)
+        )
+      )
+
+    const sessionsId = sessions.map(s => s.sessionId)
+
+    const filters = [
+      eq(sessionTable.workspaceId, this.id),
+      isNotNull(sessionTable.isSynced),
+      isNotNull(sessionTable.createdBy),
+      notLike(sessionTable.createdBy, ''),
+    ]
+
+    const isAdmin = user.role === 'admin'
+
+    if (!isAdmin) {
+      inArray(sessionTable.sessionId, sessionsId)
+    }
+
     const storedSession = await db
       .selectDistinctOn([sessionTable.sessionId])
       .from(sessionTable)
-      .where(eq(sessionTable.workspaceId, this.id))
+      .where(
+        and(
+          ...filters
+        )
+      )
 
     storedSession.forEach(session => {
       if (this.sessionExists(session.sessionId)) {
@@ -59,11 +99,17 @@ export class Workspace {
       }
     })
 
-    return Array.from(Workspace.sessions.entries()).map(([id, session]) => ({
+    const currentSessions = Array.from(Workspace.sessions.entries()).map(([id, session]) => ({
       id,
       isSynced: session.isSynced,
       status: session.session?.waStatus
     }))
+
+    if (!isAdmin) {
+      return currentSessions.filter(session => sessionsId.includes(session.id))
+    }
+
+    return currentSessions
   }
 
   getSession (sessionId: string): WhatsAppService {
