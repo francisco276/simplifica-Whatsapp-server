@@ -17,8 +17,8 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
 }
 
 export const add: RouteHandler = async (req, res) => {
-  const { workspaceId, name, userId } = validateWorkspaceBody(req)
-
+  const { user: { userId } } = req
+  const { workspaceId, name } = validateWorkspaceBody(req)
   try {
     const workspace = await WorkspaceManager.getWorkspace(workspaceId)
     if (workspace !== null && workspace !== undefined) {
