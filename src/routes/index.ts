@@ -7,9 +7,11 @@ import ChatsRouter from './chats'
 import ContactRouter from './contacts'
 import MessagesRouter from './messages'
 import PreferencesRouter from './preferences'
+import Auth from '@/plugins/auth'
 import { sessionValidationPlugin } from '@/plugins/session-validation'
 
 export default function defineRoutes (fastify: FastifyInstance, _: any, done: Function): void {
+  fastify.register(Auth)
   fastify.register(WorksapcesRouter, { prefix: '/workspaces' })
   fastify.register(SessionsRouter, { prefix: '/sessions' })
   fastify.register(ProfileRouter, { prefix: '/profile' })
