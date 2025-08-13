@@ -228,3 +228,21 @@ export const preferencesRelations = relations(preferencesTable, ({ one }) => ({
     references: [workspacesTable.id]
   })
 }))
+
+export const sessionAccessTable = pgTable('session_access', {
+  id: serial('id').primaryKey(),
+  sessionId: varchar('sessionId', { length: 128 }).notNull(),
+  workspaceId: text('workspaceId').notNull()
+    .references(() => workspacesTable.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull(),
+  grantedBy: text('grantedBy').notNull()
+}, (table) => [
+  unique('session_acess_table').on(table.workspaceId, table.userId, table.sessionId)
+])
+
+export const sessionAccessRelations = relations(sessionAccessTable, ({ one }) => ({
+  workspace: one(workspacesTable, {
+    fields: [sessionAccessTable.workspaceId],
+    references: [workspacesTable.id]
+  })
+}))
