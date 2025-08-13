@@ -73,6 +73,10 @@ export const update = async (request: FastifyRequest<{ Body: UpdatePreferencesBo
       notifications: {
         ...userPrefs.config.notifications,
         ...(newConfigPartial.notifications ?? {})
+      },
+      privacy: {
+        ...userPrefs.config.privacy,
+        ...(newConfigPartial.privacy ?? {})
       }
     }
 
