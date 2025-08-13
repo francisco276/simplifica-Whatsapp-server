@@ -16,7 +16,8 @@ export const sessionTable = pgTable('sessions', {
     .notNull().references(() => workspacesTable.id, { onDelete: 'cascade' }),
   id: varchar('id', { length: 255 }).notNull(),
   data: text('data').notNull(),
-  isSynced: boolean('sync').notNull().default(true)
+  isSynced: boolean('sync').notNull().default(true),
+  createdBy: varchar('createdBy', { length: 128 }).notNull()
 }, (table) => [
   unique('unique_id_per_session_id').on(table.sessionId, table.id),
   index('session_id_index').on(table.sessionId)
