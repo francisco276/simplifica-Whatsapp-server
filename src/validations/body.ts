@@ -1,8 +1,8 @@
 import { FastifyRequest } from 'fastify'
 import { MissingParameters } from '@/errors/errors'
 
-export const validateWorkspaceBody = (request: FastifyRequest): { workspaceId: string, name: string, userId: string } => {
-  const { workspaceId, name, userId } = request.body as { workspaceId: string, name: string, userId: string }
+export const validateWorkspaceBody = (request: FastifyRequest): { workspaceId: string, name: string } => {
+  const { workspaceId, name } = request.body as { workspaceId: string, name: string }
 
   if (typeof workspaceId !== 'string' || workspaceId.trim().length === 0) {
     throw new MissingParameters('Workspace id is required.')
@@ -12,10 +12,7 @@ export const validateWorkspaceBody = (request: FastifyRequest): { workspaceId: s
     throw new MissingParameters('Workspace name is required.')
   }
 
-  if (typeof userId !== 'string' || userId.trim().length === 0) {
-    throw new MissingParameters('User id is required.')
-  }
-  return { workspaceId, name, userId }
+  return { workspaceId, name }
 }
 
 export const validateSessionBody = (request: FastifyRequest): { workspaceId: string, sessionId: string } => {
