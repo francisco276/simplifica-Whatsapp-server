@@ -2,6 +2,8 @@ import Fastify from 'fastify'
 import fastifyMultipart from '@fastify/multipart'
 import cors from '@fastify/cors'
 import Routes from '@/routes'
+import JWT from '@fastify/jwt'
+import JWTConfig from '@/const/auth'
 
 const app = Fastify({
   logger: {
@@ -16,6 +18,7 @@ app.register(fastifyMultipart, {
   }
 })
 
+app.register(JWT, JWTConfig)
 app.register(cors, {})
 
 app.register(Routes, { prefix: 'api/v1' })
