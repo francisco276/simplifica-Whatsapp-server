@@ -19,7 +19,8 @@ interface GetPreferencesBody {
 
 export const get = async (request: FastifyRequest<{ Body: GetPreferencesBody }>, reply: FastifyReply): Promise<any> => {
   try {
-    const { workspaceId, userId } = request.body
+    const { user: { userId } } = request
+    const { workspaceId } = request.body
     const [preferences] = await db
       .select()
       .from(preferencesTable)
@@ -44,7 +45,8 @@ export const get = async (request: FastifyRequest<{ Body: GetPreferencesBody }>,
 }
 
 export const update = async (request: FastifyRequest<{ Body: UpdatePreferencesBody }>, reply: FastifyReply): Promise<any> => {
-  const { userId, workspaceId, config: newConfigPartial } = request.body
+  const { user: { userId } } = request
+  const { workspaceId, config: newConfigPartial } = request.body
 
   try {
     let [userPrefs] = await db
