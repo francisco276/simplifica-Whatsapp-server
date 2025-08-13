@@ -67,3 +67,14 @@ export class MessageError extends AppError {
     })
   }
 }
+
+export class AuthorizationError extends AppError {
+  constructor (message: string) {
+    super({
+      name: 'AuthorizationError',
+      code: 'AUTHORIZATION_ERROR',
+      statusCode: 401,
+      message
+    })
+  }
+}
