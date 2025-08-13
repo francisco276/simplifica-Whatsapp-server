@@ -19,6 +19,7 @@ export default function defineRoutes (fastify: FastifyInstance, _: any, done: Fu
 
   fastify.register((instance, _, scopeDone) => {
     instance.addHook('preHandler', sessionValidationPlugin)
+    instance.addHook('onRequest', fastify.authenticate)
     fastify.register(ChatsRouter, { prefix: '/:workspaceId/:sessionId/chats' })
     instance.register(ContactRouter, { prefix: '/:workspaceId/:sessionId/contacts' })
     instance.register(MessagesRouter, { prefix: '/:workspaceId/:sessionId/messages' })
