@@ -31,6 +31,16 @@ export const validateSessionBody = (request: FastifyRequest): { workspaceId: str
   return { workspaceId, sessionId }
 }
 
+export const validateUserIdBody = (request: FastifyRequest): { userId: string } => {
+  const { userId } = request.body as { userId: string }
+
+  if (typeof userId !== 'string' || userId.trim().length === 0) {
+    throw new MissingParameters('User id is required.')
+  }
+
+  return { userId }
+}
+
 export const validateChatBody = (request: FastifyRequest): { workspaceId: string, sessionId: string, id: string } => {
   const { workspaceId, sessionId } = validateSessionBody(request)
   const { id } = request.body as { id: string }
