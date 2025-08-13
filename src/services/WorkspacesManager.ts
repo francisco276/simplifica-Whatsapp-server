@@ -21,7 +21,7 @@ export class WorkspaceManager {
 
   public static async createWorkspace ({ id, name, userId }: { id: string, name: string, userId: string }): Promise<Workspace> {
     const [workspaceDb] = await db.insert(workspacesTable).values({ id, name }).returning()
-    await db.insert(authorizationTable).values({ userId, workspaceId: id })
+    await db.insert(authorizationTable).values({ userId, workspaceId: id, role: 'admin' })
 
     const workspace = new Workspace(workspaceDb)
 
