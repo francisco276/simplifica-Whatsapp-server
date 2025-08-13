@@ -4,14 +4,17 @@ import { validateWorkspaceParam, validateSessionParam } from '@/validations/para
 import { validateSessionBody } from '@/validations/body'
 import { handleError } from '@/helpers/errorHandler'
 import { sendSuccessResponse } from '@/helpers/responses'
-import { ConflictError } from '@/errors/errors'
+import { AuthorizationError, ConflictError } from '@/errors/errors'
+import { getAuthorizationUser } from '@/services/authorizations'
+import { getRoleInformation } from '@/utils/authorization'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
   try {
+    const { user: { userId } } = req
     const workspaceId = validateWorkspaceParam(req)
     const workspace = await WorkspaceManager.getWorkspace(workspaceId)
 
-    const sessions = await workspace.listSessions()
+    const sessions = await workspace.listSessions({ userId })
 
     await sendSuccessResponse(res, { sessions })
   } catch (error) {
