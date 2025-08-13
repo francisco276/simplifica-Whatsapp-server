@@ -7,6 +7,7 @@ import ChatsRouter from './chats'
 import ContactRouter from './contacts'
 import MessagesRouter from './messages'
 import PreferencesRouter from './preferences'
+import SessionAccess from './session-access'
 import Auth from '@/plugins/auth'
 import { sessionValidationPlugin } from '@/plugins/session-validation'
 
@@ -16,6 +17,7 @@ export default function defineRoutes (fastify: FastifyInstance, _: any, done: Fu
   fastify.register(SessionsRouter, { prefix: '/sessions' })
   fastify.register(ProfileRouter, { prefix: '/profile' })
   fastify.register(PreferencesRouter, { prefix: '/preferences' })
+  fastify.register(SessionAccess, { prefix: '/access' })
 
   fastify.register((instance, _, scopeDone) => {
     instance.addHook('preHandler', sessionValidationPlugin)
