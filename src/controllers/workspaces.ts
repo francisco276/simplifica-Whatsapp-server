@@ -20,7 +20,7 @@ export const add: RouteHandler = async (req, res) => {
   const { user: { userId } } = req
   const { workspaceId, name } = validateWorkspaceBody(req)
   try {
-    const workspace = await WorkspaceManager.getWorkspace(workspaceId)
+    const workspace = await WorkspaceManager.getWorkspace(workspaceId).catch(() => undefined)
     if (workspace !== null && workspace !== undefined) {
       throw new ConflictError('Workspace already exists')
     }
