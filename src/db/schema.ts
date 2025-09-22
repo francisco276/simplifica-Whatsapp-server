@@ -1,6 +1,7 @@
 import { pgTable, timestamp, varchar, text, serial, unique, uniqueIndex, boolean, integer, bigint, jsonb, customType, index, pgEnum } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { UserPreferencesConfig } from '@/types/preferences'
+import { templatesTable } from './templates'
 
 export const workspacesTable = pgTable('workspaces', {
   id: text('id').notNull().primaryKey(),
@@ -28,7 +29,8 @@ export const workspacesRelations = relations(workspacesTable, ({ many }) => ({
     relationName: 'workspace_sessions'
   }),
   authorizations: many(authorizationTable),
-  preferences: many(preferencesTable)
+  preferences: many(preferencesTable),
+  templates: many(templatesTable)
 }))
 
 export const sessionsRelations = relations(sessionTable, ({ one }) => ({
@@ -249,3 +251,5 @@ export const sessionAccessRelations = relations(sessionAccessTable, ({ one }) =>
     references: [workspacesTable.id]
   })
 }))
+
+export * from './templates'
