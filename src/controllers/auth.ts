@@ -10,7 +10,6 @@ interface AuthenticationBody {
 export const get = async (request: FastifyRequest<{ Body: AuthenticationBody }>, reply: FastifyReply): Promise<any> => {
   try {
     const { body } = request
-    console.log('before validate', body)
     const token = request.server.jwt.sign(body)
 
     await sendSuccessResponse(reply, { token })
