@@ -1,4 +1,4 @@
-import { WAMessage, type proto, type WAGenericMediaMessage } from '@whiskeysockets/baileys'
+import { isJidGroup, WAMessage, type proto, type WAGenericMediaMessage } from '@whiskeysockets/baileys'
 import { downloadMediaMessage, downloadContentFromMessage } from '@whiskeysockets/baileys'
 import type { RouteHandler } from 'fastify'
 import { and, eq, desc, lt, sql } from 'drizzle-orm'
@@ -317,5 +317,23 @@ export const download: RouteHandler = async (req, res) => {
       .code(200)
   } catch (e) {
     await handleError(e, res, 'An error occured during message media download')
+  }
+}
+
+export const read: RouteHandler = async (req, res) => {
+  try {
+    const { session } = req
+    const { read_messages: readMessages } = req.body as { read_messages: proto.IMessageKey[] }
+
+    await session.ensureConnected('')
+
+    if (readMessages.length === 0) {
+      throw new MessageError('No message to mark as readed')
+    }
+    await session.session?.readMessages(readMessages)
+
+    return await sendSuccessResponse(res, { success: true })
+  } catch (err) {
+    await handleError(err, res, 'An error occurred during send a message')
   }
 }
