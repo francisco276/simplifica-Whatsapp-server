@@ -38,13 +38,12 @@ export const validateUserIdBody = (request: FastifyRequest): { userId: string } 
   return { userId }
 }
 
-export const validateChatBody = (request: FastifyRequest): { workspaceId: string, sessionId: string, id: string } => {
-  const { workspaceId, sessionId } = validateSessionBody(request)
+export const validateChatBody = (request: FastifyRequest): { id: string } => {
   const { id } = request.body as { id: string }
 
   if (typeof id !== 'string' || id.trim().length === 0) {
     throw new MissingParameters('Chat id is required.')
   }
 
-  return { workspaceId, sessionId, id }
+  return { id }
 }
