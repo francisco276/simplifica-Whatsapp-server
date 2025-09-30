@@ -46,6 +46,17 @@ export class Workspace {
     try {
       const qr = await session.addSession(userId, insert, () => {
         Workspace.sessions.set(sessionId, session)
+
+        if (insert) {
+          db
+            .insert(sessionAccessTable)
+            .values({
+              sessionId,
+              workspaceId: this.id,
+              grantedBy: userId,
+              userId
+            }).catch(() => {})
+        }
       })
 
       return qr
