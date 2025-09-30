@@ -167,7 +167,7 @@ export const send: RouteHandler = async (req, res) => {
       })
     )
 
-    await sendSuccessResponse(res, { success: true, results })
+    return await sendSuccessResponse(res, { success: true, results })
   } catch (err) {
     await handleError(err, res, 'An error occurred during send a message')
   }
