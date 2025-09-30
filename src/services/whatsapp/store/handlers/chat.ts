@@ -116,12 +116,12 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
         if (existingChat.length === 0) {
           continue
         }
+        const chat = existingChat[0]
 
-        const unreadCountUpdate = typeof data.unreadCount === 'number'
-          ? data.unreadCount > 0
-            ? sql`${chatTable.unreadCount} + ${data.unreadCount}`
-            : data.unreadCount
-          : 0
+        let unreadCountUpdate = 0
+        if (typeof data.unreadCount === 'number') {
+          unreadCountUpdate = data.unreadCount > 0 ? (data.unreadCount + (chat.unreadCount ?? 0)) : data.unreadCount
+        }
 
         await db
           .update(chatTable)
