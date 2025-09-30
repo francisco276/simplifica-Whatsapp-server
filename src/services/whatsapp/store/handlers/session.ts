@@ -12,7 +12,7 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
   const clientId = `${workspaceId}-${sessionId}`
 
   // Function to handle when sync events don't arrive
-  const startSyncTimeout = (): void => {
+  const startSyncTimeout = (timeout = 30000): void => {
     if (syncTimeout !== null) {
       clearTimeout(syncTimeout)
     }
@@ -42,7 +42,7 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
           emitEvent('messaging-history.set', clientId, undefined, 'error', `An error occurred during sync timeout: ${e.message}`)
         }
       }
-    }, 30000) // 30 seconds timeout
+    }, timeout)
   }
 
   const messagingHistorySet: BaileysEventHandler<'messaging-history.set'> = async ({ syncType, isLatest, progress }) => {
@@ -51,6 +51,15 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
       if (syncTimeout !== null) {
         clearTimeout(syncTimeout)
         syncTimeout = null
+      }
+
+      const isFullSync = syncType === 2
+      const isCompleteProgress = (typeof progress === 'number') && progress === 100
+      const isValidToChangeSyncStatus = (isFullSync && isCompleteProgress)
+
+      if (isValidToChangeSyncStatus) {
+        startSyncTimeout(200)
+        return
       }
 
       // Update session to indicate sync is in progress (user needs to wait)
@@ -66,35 +75,10 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
           )
         )
 
-      // Emit sync start event to frontend
-      emitEvent('messaging-history.set', clientId, {
-        isSynced: true,
-        syncType,
-        isLatest
-      })
-
-      if (progress === 100) {
-        startSyncTimeout()
-      }
+      emitEvent('messaging-history.set', clientId, { isSynced: true, syncType, isLatest })
     } catch (e) {
       if (e instanceof Error) {
         emitEvent('messaging-history.set', clientId, undefined, 'error', `An error occurred during session sync: ${e.message}`)
-      }
-
-      try {
-        await db
-          .update(sessionTable)
-          .set({
-            isSynced: false
-          })
-          .where(
-            and(
-              eq(sessionTable.sessionId, sessionId),
-              eq(sessionTable.workspaceId, workspaceId)
-            )
-          )
-      } catch (updateError) {
-        console.log('Error updating session sync status after error')
       }
     }
   }
