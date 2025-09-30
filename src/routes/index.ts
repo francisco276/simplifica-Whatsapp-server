@@ -8,6 +8,7 @@ import ContactRouter from './contacts'
 import MessagesRouter from './messages'
 import PreferencesRouter from './preferences'
 import SessionAccess from './session-access'
+import TemplatesRoutes from './templates'
 import Auth from '@/plugins/auth'
 import { sessionValidationPlugin } from '@/plugins/session-validation'
 
@@ -18,6 +19,7 @@ export default function defineRoutes (fastify: FastifyInstance, _: any, done: Fu
   fastify.register(ProfileRouter, { prefix: '/profile' })
   fastify.register(PreferencesRouter, { prefix: '/preferences' })
   fastify.register(SessionAccess, { prefix: '/access' })
+  fastify.register(TemplatesRoutes, { prefix: '/templates' })
 
   fastify.register((instance, _, scopeDone) => {
     instance.addHook('preHandler', sessionValidationPlugin)
