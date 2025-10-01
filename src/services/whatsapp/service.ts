@@ -188,7 +188,7 @@ class WhatsAppService {
     return false
   }
 
-  async ensureConnected (createdBy: string): Promise<void> {
+  async ensureConnected (createdBy?: string): Promise<void> {
     const isSocketOpen = this.session?.ws.isOpen
     if (isSocketOpen === false) {
       await this.addSession('')
