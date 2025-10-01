@@ -34,7 +34,8 @@ export const list: RouteHandler = async (req, res): Promise<any> => {
 }
 
 export const find: RouteHandler = async (req, res): Promise<any> => {
-  const { workspaceId, sessionId, id } = validateChatBody(req)
+  const { workspace, session } = req
+  const { id } = validateChatBody(req)
 
   try {
     const chats = await db
@@ -49,8 +50,8 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
       .from(chatTable)
       .where(and(
         eq(chatTable.id, id),
-        eq(chatTable.workspaceId, workspaceId),
-        eq(chatTable.sessionId, sessionId)
+        eq(chatTable.workspaceId, workspace.id),
+        eq(chatTable.sessionId, session.sessionId)
       ))
 
     await sendSuccessResponse(res, { chats })
@@ -60,14 +61,15 @@ export const find: RouteHandler = async (req, res): Promise<any> => {
 }
 
 export const del: RouteHandler = async (req, res): Promise<any> => {
-  const { workspaceId, sessionId, id } = validateChatBody(req)
+  const { workspace, session } = req
+  const { id } = validateChatBody(req)
 
   try {
     await db.delete(chatTable).where(
       and(
         eq(chatTable.id, id),
-        eq(chatTable.workspaceId, workspaceId),
-        eq(chatTable.sessionId, sessionId)
+        eq(chatTable.workspaceId, workspace.id),
+        eq(chatTable.sessionId, session.sessionId)
       )
     )
 
