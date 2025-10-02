@@ -1,7 +1,10 @@
+CREATE TYPE "public"."user_role" AS ENUM('admin', 'user', 'reader');--> statement-breakpoint
 CREATE TABLE "authorization" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"userId" text NOT NULL,
-	"work" text NOT NULL
+	"work" text NOT NULL,
+	"role" "user_role" DEFAULT 'user' NOT NULL,
+	CONSTRAINT "unique_user_on_workspace" UNIQUE("work","userId")
 );
 --> statement-breakpoint
 CREATE TABLE "chat" (
@@ -125,7 +128,16 @@ CREATE TABLE "preferences" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"userId" text NOT NULL,
 	"workspaceId" text NOT NULL,
-	"config" jsonb DEFAULT '{"notifications":{"onMessageSend":true}}'::jsonb NOT NULL
+	"config" jsonb DEFAULT '{"notifications":{"onMessageSend":true},"privacy":{"doNotSyncPreviousChats":false}}'::jsonb NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "session_access" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"sessionId" varchar(128) NOT NULL,
+	"workspaceId" text NOT NULL,
+	"userId" text NOT NULL,
+	"grantedBy" text NOT NULL,
+	CONSTRAINT "session_acess_table" UNIQUE("workspaceId","userId","sessionId")
 );
 --> statement-breakpoint
 CREATE TABLE "sessions" (
@@ -133,25 +145,40 @@ CREATE TABLE "sessions" (
 	"sessionId" varchar(128) NOT NULL,
 	"workspaceId" text NOT NULL,
 	"id" varchar(255) NOT NULL,
-	"data" text NOT NULL
+	"data" text NOT NULL,
+	"sync" boolean DEFAULT true NOT NULL,
+	"createdBy" varchar(128) NOT NULL,
+	CONSTRAINT "unique_id_per_session_id" UNIQUE("sessionId","id")
 );
 --> statement-breakpoint
 CREATE TABLE "workspaces" (
 	"id" text PRIMARY KEY NOT NULL,
 	"name" varchar(500) NOT NULL,
 	"createdAt" timestamp DEFAULT now() NOT NULL,
+	"updatedAt" timestamp DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "templates" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"name" varchar(128),
+	"workspaceId" text NOT NULL,
+	"description" text,
+	"message" text,
+	"active" boolean DEFAULT true NOT NULL,
+	"createdBy" varchar(128) NOT NULL,
+	"createdAt" timestamp DEFAULT now() NOT NULL,
 	"updatedAt" timestamp DEFAULT now() NOT NULL,
-	CONSTRAINT "workspaces_id_unique" UNIQUE("id")
+	"updatedBy" varchar(128) NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "authorization" ADD CONSTRAINT "authorization_work_workspaces_id_fk" FOREIGN KEY ("work") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "preferences" ADD CONSTRAINT "preferences_workspaceId_workspaces_id_fk" FOREIGN KEY ("workspaceId") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "session_access" ADD CONSTRAINT "session_access_workspaceId_workspaces_id_fk" FOREIGN KEY ("workspaceId") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_workspaceId_workspaces_id_fk" FOREIGN KEY ("workspaceId") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "templates" ADD CONSTRAINT "templates_workspaceId_workspaces_id_fk" FOREIGN KEY ("workspaceId") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "unique_chat_id_per_session_id" ON "chat" USING btree ("sessionId","id");--> statement-breakpoint
 CREATE INDEX "chat_session_id_index" ON "chat" USING btree ("sessionId");--> statement-breakpoint
 CREATE UNIQUE INDEX "unique_contact_id_per_session_id" ON "contacts" USING btree ("sessionId","id");--> statement-breakpoint
 CREATE INDEX "contact_session_id_index" ON "contacts" USING btree ("sessionId");--> statement-breakpoint
 CREATE UNIQUE INDEX "unique_contact_id_per_session_id_and_workspace_id" ON "messages" USING btree ("sessionId","workspaceId","remoteJid","id");--> statement-breakpoint
-CREATE INDEX "contact_session_id_and_workspace_id" ON "messages" USING btree ("sessionId","workspaceId");--> statement-breakpoint
-CREATE UNIQUE INDEX "unique_id_per_session_id" ON "sessions" USING btree ("sessionId","id");--> statement-breakpoint
 CREATE INDEX "session_id_index" ON "sessions" USING btree ("sessionId");

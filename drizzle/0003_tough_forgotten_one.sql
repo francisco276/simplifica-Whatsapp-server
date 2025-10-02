@@ -1,1 +1,0 @@
-ALTER TABLE "sessions" ADD COLUMN "sync" boolean DEFAULT true NOT NULL;
