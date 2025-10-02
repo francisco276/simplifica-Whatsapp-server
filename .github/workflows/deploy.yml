@@ -29,14 +29,14 @@ jobs:
       - name: Copy .env to EC2
         run: |
           scp -o StrictHostKeyChecking=no .env \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:~/whatsapp-server/.env
+            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:~/server/.env
       - name: Deploy to EC2
         run: |
           ssh -o StrictHostKeyChecking=no \
             ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
             # Navigate to your application directory on EC2
             # Replace '~/your-app-directory' with the actual path
-            cd ~/whatsapp-server
+            cd ~/server
 
             # Pull the latest code from your GitHub repository
             # Make sure your EC2 instance has git installed
