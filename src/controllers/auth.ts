@@ -1,3 +1,4 @@
+import { AppError } from '@/errors/errors'
 import { handleError } from '@/helpers/errorHandler'
 import { sendSuccessResponse } from '@/helpers/responses'
 import { type FastifyRequest, type FastifyReply } from 'fastify'
@@ -22,8 +23,10 @@ export const validate = async (request: FastifyRequest, reply: FastifyReply): Pr
   try {
     await request.jwtVerify()
   } catch (error) {
-    console.log(error)
-    await handleError(error, reply)
+    if (error instanceof Error) {
+      const validateError = new AppError({ message: error.message, statusCode: 401, code: 'AUTHORIZATION_ERROR', name: 'AuthorizationError' })
+      await handleError(validateError, reply)
+    }
   }
 }
 
