@@ -3,8 +3,6 @@ import WhatsAppService from './whatsapp/service'
 import { db } from '@/db'
 import { sessionAccessTable, sessionTable } from '@/db/schema'
 import { NotFoundError } from '@/errors/errors'
-import { sessionAccess } from '@/controllers'
-import { getRoleInformation } from '@/utils/authorization'
 import { getAuthorizationUser } from './authorizations'
 
 export class Workspace {
@@ -86,7 +84,7 @@ export class Workspace {
       eq(sessionTable.workspaceId, this.id),
       isNotNull(sessionTable.isSynced),
       isNotNull(sessionTable.createdBy),
-      notLike(sessionTable.createdBy, ''),
+      notLike(sessionTable.createdBy, '')
     ]
 
     const isAdmin = user.role === 'admin'
