@@ -8,7 +8,7 @@ import { getAuthorizationUser } from './authorizations'
 export class Workspace {
   public id: string
   public name: string
-  private static readonly sessions: Map<string, WhatsAppService> = new Map()
+  public sessions: Map<string, WhatsAppService> = new Map()
 
   constructor ({ id, name }: { id: string, name: string }) {
     this.id = id
@@ -43,7 +43,7 @@ export class Workspace {
 
     try {
       const qr = await session.addSession(userId, insert, () => {
-        Workspace.sessions.set(sessionId, session)
+        this.sessions.set(sessionId, session)
 
         if (insert) {
           db
@@ -60,7 +60,7 @@ export class Workspace {
       return qr
     } catch (error) {
       console.log(error)
-      Workspace.sessions.delete(sessionId)
+      this.sessions.delete(sessionId)
       throw new Error('Session not created try again')
     }
   }
@@ -108,7 +108,7 @@ export class Workspace {
       }
     })
 
-    const currentSessions = Array.from(Workspace.sessions.entries()).map(([id, session]) => ({
+    const currentSessions = Array.from(this.sessions.entries()).map(([id, session]) => ({
       id,
       isSynced: session.isSynced,
       status: session.session?.waStatus
@@ -122,7 +122,7 @@ export class Workspace {
   }
 
   getSession (sessionId: string): WhatsAppService {
-    const session = Workspace.sessions.get(sessionId)
+    const session = this.sessions.get(sessionId)
 
     if (session === undefined) {
       throw new NotFoundError('Session not found')
@@ -132,7 +132,7 @@ export class Workspace {
   }
 
   async deleteSession (sessionId: string): Promise<void> {
-    const session = Workspace.sessions.get(sessionId)
+    const session = this.sessions.get(sessionId)
     if (session === undefined) {
       throw new NotFoundError('Session not found')
     }
@@ -140,15 +140,15 @@ export class Workspace {
     if (session.connectionState.connection === 'open') {
       await session.destroy()
     }
-    Workspace.sessions.delete(sessionId)
+    this.sessions.delete(sessionId)
   }
 
   sessionExists (sessionId: string): boolean {
-    return Workspace.sessions.has(sessionId)
+    return this.sessions.has(sessionId)
   }
 
   deleteAllSession (): void {
-    for (const session of Workspace.sessions) {
+    for (const session of this.sessions) {
       const [sessionId] = session
       this.deleteSession(sessionId).then(() => console.log('sessions deleted')).catch(() => console.log('error on delete'))
     }
