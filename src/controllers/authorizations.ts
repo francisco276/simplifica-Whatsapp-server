@@ -58,7 +58,7 @@ export const find = async (request: FastifyRequest<{ Body: FindAuthorizationBody
 
 export const update = async (request: FastifyRequest<{ Body: UpdateAutorizationBody }>, reply: FastifyReply): Promise<any> => {
   const { user: { userId: sessionId } } = request
-  const { userId, workspaceId, deleted = false, role } = request.body
+  const { userId, workspaceId, deleted = false, role = 'user' } = request.body
 
   try {
     const user = await getAuthorizationUser({ workspaceId, userId: sessionId })
