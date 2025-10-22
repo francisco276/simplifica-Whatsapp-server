@@ -1,10 +1,12 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
-import type { BaileysEventEmitter } from '@whiskeysockets/baileys'
+import { proto, type BaileysEventEmitter } from '@whiskeysockets/baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
 import { eq, and } from 'drizzle-orm'
 import { db } from '@/db/'
 import { sessionTable } from '@/db/schema'
 import { emitEvent } from '@/utils/event-emitter'
+
+const SYNC_TYPES = proto.HistorySync.HistorySyncType
 
 export default function sessionSyncHandler (sessionId: string, workspaceId: string, event: BaileysEventEmitter): { listen: () => void, unlisten: () => void } {
   let listening = false
@@ -53,11 +55,14 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
         syncTimeout = null
       }
 
-      const isFullSync = syncType === 2
+      console.log('Sync Funtion', { syncType, isLatest, progress })
+      const isValidToChangeSyncStatusToFalse = SYNC_TYPES.NON_BLOCKING_DATA === syncType || SYNC_TYPES.ON_DEMAND === syncType || SYNC_TYPES.PUSH_NAME === syncType
+
+      const isFullSync = syncType === SYNC_TYPES.FULL || syncType === SYNC_TYPES.RECENT || syncType === SYNC_TYPES.INITIAL_BOOTSTRAP || syncType === SYNC_TYPES.INITIAL_STATUS_V3
       const isCompleteProgress = (typeof progress === 'number') && progress === 100
       const isValidToChangeSyncStatus = (isFullSync && isCompleteProgress)
 
-      if (isValidToChangeSyncStatus) {
+      if (isValidToChangeSyncStatus || isValidToChangeSyncStatusToFalse) {
         startSyncTimeout(200)
         return
       }
