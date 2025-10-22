@@ -2,7 +2,7 @@
 import type { BaileysEventEmitter, MessageUserReceipt, proto, WAMessageKey } from '@whiskeysockets/baileys'
 import { eq, and, count, inArray } from 'drizzle-orm'
 import { db } from '@/db/'
-import { messagesTable } from '@/db/schema'
+import { chatTable, messagesTable } from '@/db/schema'
 import { jidNormalizedUser, toNumber } from '@whiskeysockets/baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
 import type { MakeTransformedDrizzle } from '@/types/drizzle'
@@ -195,6 +195,36 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
               }
             })
 
+          if (remoteJid !== undefined && remoteJid !== null && update.status === 4) {
+            const existingChat = await db
+              .select()
+              .from(chatTable)
+              .where(
+                and(
+                  eq(chatTable.id, remoteJid),
+                  eq(chatTable.sessionId, sessionId),
+                  eq(chatTable.workspaceId, workspaceId)
+                )
+              ).limit(1)
+            if (existingChat[0] !== undefined) {
+              const chat = existingChat[0]
+              if ((chat.unreadCount ?? 0) > 0) {
+                await db
+                  .update(chatTable)
+                  .set({
+                    unreadCount: 0
+                  })
+                  .where(
+                    and(
+                      eq(chatTable.id, remoteJid),
+                      eq(chatTable.sessionId, sessionId),
+                      eq(chatTable.workspaceId, workspaceId)
+                    )
+                  )
+                emitEvent('chats.update', clientId, { chats: { id: remoteJid, unreadCount: 0 } })
+              }
+            }
+          }
           emitEvent('messages.update', clientId, { messages: processedMessage })
         })
       } catch (e) {
@@ -300,6 +330,38 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
                 eq(messagesTable.workspaceId, workspaceId)
               )
             )
+
+          if (remoteJid !== undefined && remoteJid !== null) {
+            const existingChat = await db
+              .select()
+              .from(chatTable)
+              .where(
+                and(
+                  eq(chatTable.id, remoteJid),
+                  eq(chatTable.sessionId, sessionId),
+                  eq(chatTable.workspaceId, workspaceId)
+                )
+              ).limit(1)
+            if (existingChat[0] !== undefined) {
+              const chat = existingChat[0]
+              console.log('Existing chat found for receipt update:', chat)
+              if ((chat.unreadCount ?? 0) > 0) {
+                await db
+                  .update(chatTable)
+                  .set({
+                    unreadCount: 0
+                  })
+                  .where(
+                    and(
+                      eq(chatTable.id, remoteJid),
+                      eq(chatTable.sessionId, sessionId),
+                      eq(chatTable.workspaceId, workspaceId)
+                    )
+                  )
+                emitEvent('chats.update', clientId, { chats: { id: remoteJid, unreadCount: 0 } })
+              }
+            }
+          }
         })
         emitEvent('message-receipt.update', clientId, { message: { key, receipt } })
       } catch (e) {
