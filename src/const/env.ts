@@ -1,7 +1,23 @@
-const { PORT: ENV_PORT, DATABASE_URL = '', API_KEY = '' } = process.env
+const {
+  PORT: ENV_PORT,
+  DATABASE_URL = '',
+  API_KEY = '',
+  MONDAY_SIGNING_SECRET = '',
+  MONDAY_OAUTH_CLIENT_ID = '',
+  MONDAY_OAUTH_CLIENT_SECRET = '',
+  MONDAY_OAUTH_HOST = 'https://auth.monday.com',
+  MONDAY_OAUTH_AUTHORIZE_PATH = '/oauth2/authorize',
+  MONDAY_OAUTH_TOKEN_PATH = '/oauth2/token'
+} = process.env
 
 export default {
   PORT: Number(ENV_PORT) ?? 3000,
   DATABASE_URL,
-  API_KEY
+  API_KEY,
+  MONDAY_SIGNING_SECRET,
+  MONDAY_OAUTH_CLIENT_ID,
+  MONDAY_OAUTH_CLIENT_SECRET,
+  MONDAY_OAUTH_HOST,
+  MONDAY_OAUTH_AUTHORIZE_PATH,
+  MONDAY_OAUTH_TOKEN_PATH
 }
