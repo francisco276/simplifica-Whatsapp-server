@@ -4,6 +4,7 @@ import cors from '@fastify/cors'
 import Routes from '@/routes'
 import JWT from '@fastify/jwt'
 import JWTConfig from '@/const/auth'
+import WebhookMonday from '@/routes/webhooks/monday'
 
 const app = Fastify({
   logger: {
@@ -21,6 +22,7 @@ app.register(fastifyMultipart, {
 app.register(JWT, JWTConfig)
 app.register(cors, {})
 
+app.register(WebhookMonday, { prefix: 'webhooks/v1' })
 app.register(Routes, { prefix: 'api/v1' })
 
 app.get('/', async function handler (request, reply) {
