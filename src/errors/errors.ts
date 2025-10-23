@@ -78,3 +78,14 @@ export class AuthorizationError extends AppError {
     })
   }
 }
+
+export class IntegrationError extends AppError {
+  constructor (message: string) {
+    super({
+      name: 'IntegrationError',
+      code: 'INTEGRATION_ERROR',
+      statusCode: 500,
+      message
+    })
+  }
+}
