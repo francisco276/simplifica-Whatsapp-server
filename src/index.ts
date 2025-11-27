@@ -8,7 +8,7 @@ import { initializeSocketEmitter } from '@/utils/event-emitter'
 
 const start = async (): Promise<void> => {
   try {
-    const manager = new WorkspaceManager()
+    const manager = WorkspaceManager.getInstance()
 
     // Wait until fastify is ready
     await app.ready()
