@@ -24,10 +24,9 @@ export class MondayTokenService {
         updatedAt: new Date()
       })
       .onConflictDoUpdate({
-        target: mondayTokens.userId,
+        target: [mondayTokens.userId, mondayTokens.accountId],
         set: {
           accessToken: data.accessToken,
-          accountId: data.accountId,
           updatedAt: new Date()
         }
       })
@@ -60,7 +59,7 @@ export class MondayTokenService {
 
   async exists (userId: string, accountId: string): Promise<boolean> {
     const integration = await this.getByUserId(userId, accountId)
-    return integration !== null
+    return integration !== null && integration !== undefined
   }
 }
 
