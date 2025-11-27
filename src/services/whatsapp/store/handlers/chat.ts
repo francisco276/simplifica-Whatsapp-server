@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
 import type { BaileysEventEmitter } from '@whiskeysockets/baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
-import { inArray, eq, and, sql } from 'drizzle-orm'
+import { inArray, eq, and } from 'drizzle-orm'
 import { db } from '@/db/'
-import { chatTable, messagesTable } from '@/db/schema'
+import { chatTable, contactTable, messagesTable } from '@/db/schema'
 import { transformDrizzle } from '@/utils/drizzle'
 import { MakeTransformedDrizzle } from '@/types/drizzle'
 import { emitEvent } from '@/utils/event-emitter'
+import { ExecuteTriggers } from '@/services/monday/execute-triggers'
+import TriggerMappings from '@/utils/trigger-mappings'
 
 export default function chatHandler (sessionId: string, workspaceId: string, event: BaileysEventEmitter): { listen: () => void, unlisten: () => void } {
   let listening = false
@@ -102,6 +104,14 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
           continue
         }
 
+        let isMyMessage = false
+
+        if (Array.isArray(data.messages)) {
+          const menssage = data.messages[0]
+          const { message: { key: { fromMe } } } = menssage
+          isMyMessage = fromMe === true
+        }
+
         const existingChat = await db
           .select()
           .from(chatTable)
@@ -114,6 +124,32 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
           ).limit(1)
 
         if (existingChat.length === 0) {
+          await db.insert(chatTable)
+            .values({
+              ...data,
+              sessionId,
+              workspaceId
+            })
+          const executeTriggerService = new ExecuteTriggers(workspaceId, sessionId)
+          const [contact] = await db
+            .select()
+            .from(contactTable)
+            .where(
+              and(
+                eq(contactTable.id, update.id),
+                eq(contactTable.sessionId, sessionId),
+                eq(contactTable.workspaceId, workspaceId)
+              )
+            )
+
+          const constactPayload = TriggerMappings.createContactTriggerPayload(contact)
+
+          await executeTriggerService.handleEvent('new_contact', constactPayload)
+          if (!isMyMessage) {
+            await executeTriggerService.handleEvent('new_message', { chatId: update.id, sessionId })
+          }
+
+          emitEvent('chats.update', clientId, { chats: data })
           continue
         }
         const chat = existingChat[0]
