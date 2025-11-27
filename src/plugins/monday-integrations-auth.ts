@@ -53,7 +53,7 @@ export const validate = async (request: FastifyRequest<{ Headers: FromSchema<typ
     ) as { accountId: string, userId: string, backToUrl: string, shortLivedToken: string }
 
     request.mondaySession = {
-      accountId, userId, backToUrl, shortLivedToken
+      accountId: accountId.toString(), userId: userId.toString(), backToUrl, shortLivedToken
     }
   } catch (error) {
     if (error instanceof AppError) {
