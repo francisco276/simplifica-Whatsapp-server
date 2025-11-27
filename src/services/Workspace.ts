@@ -90,7 +90,7 @@ export class Workspace {
     const isAdmin = user.role === 'admin'
 
     if (!isAdmin) {
-      inArray(sessionTable.sessionId, sessionsId)
+      filters.push(inArray(sessionTable.sessionId, sessionsId))
     }
 
     const storedSession = await db
