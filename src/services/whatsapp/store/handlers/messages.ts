@@ -2,7 +2,7 @@
 import type { BaileysEventEmitter, MessageUserReceipt, proto, WAMessageKey } from '@whiskeysockets/baileys'
 import { eq, and, inArray } from 'drizzle-orm'
 import { db } from '@/db/'
-import { chatTable, messagesTable } from '@/db/schema'
+import { chatTable, contactTable, messagesTable } from '@/db/schema'
 import { jidNormalizedUser, toNumber } from '@whiskeysockets/baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
 import type { MakeTransformedDrizzle } from '@/types/drizzle'
@@ -95,6 +95,25 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
             const jid = jidNormalizedUser(remoteJid)
             const data = transformDrizzle(message) as MakeTransformedDrizzle<typeof messagesTable.$inferInsert>
 
+            const [contact] = await db
+              .select()
+              .from(contactTable).where(and(
+                eq(contactTable.id, jid),
+                eq(contactTable.sessionId, sessionId),
+                eq(contactTable.workspaceId, workspaceId)
+              ))
+
+            if (contact === undefined) {
+              await db
+                .insert(contactTable)
+                .values({
+                  id: jid,
+                  sessionId,
+                  workspaceId,
+                  verifiedName: data.pushName
+                }).returning()
+            }
+
             await db
               .insert(messagesTable)
               .values({
@@ -109,7 +128,7 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
                 set: {
                   ...data
                 }
-              })
+              }).returning()
 
             const authorID = getKeyAuthor(message.key)
             const isValidAuthor = authorID !== '' && authorID !== 'me'
@@ -344,7 +363,6 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
               ).limit(1)
             if (existingChat[0] !== undefined) {
               const chat = existingChat[0]
-              console.log('Existing chat found for receipt update:', chat)
               if ((chat.unreadCount ?? 0) > 0) {
                 await db
                   .update(chatTable)
