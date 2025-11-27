@@ -2,6 +2,7 @@ import { pgTable, timestamp, varchar, text, serial, unique, uniqueIndex, boolean
 import { relations } from 'drizzle-orm'
 import { UserPreferencesConfig } from '@/types/preferences'
 import { templatesTable } from './templates'
+import { mondayTriggers } from './monday-triggers'
 
 export const workspacesTable = pgTable('workspaces', {
   id: text('id').notNull().primaryKey(),
@@ -30,7 +31,8 @@ export const workspacesRelations = relations(workspacesTable, ({ many }) => ({
   }),
   authorizations: many(authorizationTable),
   preferences: many(preferencesTable),
-  templates: many(templatesTable)
+  templates: many(templatesTable),
+  triggers: many(mondayTriggers)
 }))
 
 export const sessionsRelations = relations(sessionTable, ({ one }) => ({
@@ -254,3 +256,4 @@ export const sessionAccessRelations = relations(sessionAccessTable, ({ one }) =>
 
 export * from './templates'
 export * from './monday-tokens'
+export * from './monday-triggers'
