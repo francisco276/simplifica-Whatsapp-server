@@ -14,7 +14,7 @@ export default function sessionSyncHandler (sessionId: string, workspaceId: stri
   const clientId = `${workspaceId}-${sessionId}`
 
   // Function to handle when sync events don't arrive
-  const startSyncTimeout = (timeout = 30000): void => {
+  const startSyncTimeout = (timeout = 10000): void => {
     if (syncTimeout !== null) {
       clearTimeout(syncTimeout)
     }
