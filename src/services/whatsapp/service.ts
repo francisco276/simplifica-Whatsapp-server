@@ -122,7 +122,7 @@ class WhatsAppService {
     this.socket = makeWASocket({
       browser: ['Monday', 'Monday App', 'Monday Integration'],
       auth: state,
-      version: [2, 3000, 1025190524],
+      version: [2, 3000, 1030761119],
       syncFullHistory: true,
       generateHighQualityLinkPreview: true,
       connectTimeoutMs: undefined,
