@@ -125,6 +125,7 @@ export const contactTable = pgTable('contacts', {
   workspaceId: text('workspaceId').notNull(),
   id: varchar('id', { length: 128 }).notNull(),
   lid: varchar('lid', { length: 128 }),
+  phoneNumber: varchar('phoneNumber', { length: 32 }),
   name: varchar('name', { length: 128 }),
   notify: varchar('notify', { length: 128 }),
   verifiedName: varchar('verifiedName', { length: 128 }),
