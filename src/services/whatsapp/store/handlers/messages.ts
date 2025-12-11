@@ -174,7 +174,10 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
 
           const data: proto.IWebMessageInfo = { ...prevData, ...update }
 
-          const { key: { id: newId, remoteJid: newRemoteJid } = {} } = data
+          const { key: keyData } = data
+
+          if (keyData === undefined || keyData === null) return
+          const { id: newId, remoteJid: newRemoteJid } = keyData
 
           if (newId === null || newId === undefined) return
           if (newRemoteJid === null || newRemoteJid === undefined) return
