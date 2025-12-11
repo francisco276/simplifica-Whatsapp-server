@@ -111,10 +111,21 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
                 }
               })
 
-            const authorID = getKeyAuthor(message.key)
-            const isValidAuthor = authorID !== '' && authorID !== 'me'
+            // const authorID = getKeyAuthor(message.key)
+            if (type === 'notify') {
+              if (isPnUser(jid) === true) {
+                const { remoteJidAlt } = message.key
+                if (typeof remoteJidAlt === 'string') {
+                  emitEvent('chats.upsert', clientId,
+                    {
+                      id: remoteJidAlt,
+                      conversationTimestamp: toNumber(message.messageTimestamp),
+                      unreadCount: 1
+                    }
+                  )
+                }
+              }
 
-            if (type === 'notify' && isValidAuthor) {
               emitEvent('chats.upsert', clientId,
                 {
                   id: jid,

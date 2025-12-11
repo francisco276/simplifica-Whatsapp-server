@@ -1,7 +1,7 @@
 import { jidNormalizedUser, WAMessage, type proto, type WAGenericMediaMessage } from 'baileys'
 import { downloadMediaMessage, downloadContentFromMessage, isPnUser } from 'baileys'
 import type { RouteHandler } from 'fastify'
-import { and, eq, desc, lt, sql } from 'drizzle-orm'
+import { and, eq, desc, lt, sql, inArray } from 'drizzle-orm'
 import { db } from '@/db'
 import { messagesTable } from '@/db/schema'
 import { serializeDrizzle } from '@/utils/drizzle'
@@ -53,13 +53,32 @@ export const listByJid: RouteHandler = async (req, res): Promise<any> => {
   try {
     const { sessionId, workspaceId, jid } = req.params as { sessionId: string, workspaceId: string, jid: string }
     const { limit = 25, offset = 0 } = req.query as { limit: number, cursor?: string, offset: number }
+    const { session } = req
 
     const filters = [
       eq(messagesTable.sessionId, sessionId),
       eq(messagesTable.workspaceId, workspaceId),
-      eq(messagesTable.remoteJid, jid),
       sql`NOT (${messagesTable.message} ? 'protocolMessage' OR ${messagesTable.message} ? 'reactionMessage')`
     ]
+
+    const store = session.session?.signalRepository.lidMapping
+
+    const isOldId = isPnUser(jid)
+    if (isOldId === true) {
+      const newJid = await store?.getLIDForPN(jid)
+      if (typeof newJid === 'string') {
+        filters.push(inArray(messagesTable.remoteJid, [jid, newJid]))
+      } else {
+        filters.push(eq(messagesTable.remoteJid, jid))
+      }
+    } else {
+      const newJid = await store?.getPNForLID(jid)
+      if (typeof newJid === 'string') {
+        filters.push(inArray(messagesTable.remoteJid, [jid, jidNormalizedUser(newJid)]))
+      } else {
+        filters.push(eq(messagesTable.remoteJid, jid))
+      }
+    }
 
     const query = db.select()
       .from(messagesTable)
