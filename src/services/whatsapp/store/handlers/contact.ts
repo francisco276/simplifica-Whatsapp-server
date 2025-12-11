@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
-import type { BaileysEventEmitter } from '@whiskeysockets/baileys'
+import type { BaileysEventEmitter } from 'baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
 import { db } from '@/db/'
 import { and, eq } from 'drizzle-orm'

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-dynamic-delete */
-import { toNumber } from '@whiskeysockets/baileys'
+import { toNumber } from 'baileys'
 import Long from 'long'
 import type { MakeTransformedDrizzle, MakeSerializedDrizzle } from '@/types/drizzle'
 

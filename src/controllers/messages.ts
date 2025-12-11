@@ -1,5 +1,5 @@
-import { isJidGroup, WAMessage, type proto, type WAGenericMediaMessage } from '@whiskeysockets/baileys'
-import { downloadMediaMessage, downloadContentFromMessage } from '@whiskeysockets/baileys'
+import { jidNormalizedUser, WAMessage, type proto, type WAGenericMediaMessage } from 'baileys'
+import { downloadMediaMessage, downloadContentFromMessage, isPnUser } from 'baileys'
 import type { RouteHandler } from 'fastify'
 import { and, eq, desc, lt, sql } from 'drizzle-orm'
 import { db } from '@/db'

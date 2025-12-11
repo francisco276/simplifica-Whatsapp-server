@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
-import type { BaileysEventEmitter, MessageUserReceipt, proto, WAMessageKey } from '@whiskeysockets/baileys'
+import type { BaileysEventEmitter, MessageUserReceipt, proto, WAMessageKey } from 'baileys'
 import { eq, and, inArray } from 'drizzle-orm'
 import { db } from '@/db/'
 import { chatTable, messagesTable } from '@/db/schema'
-import { jidNormalizedUser, toNumber } from '@whiskeysockets/baileys'
+import { isPnUser, jidNormalizedUser, toNumber } from 'baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
 import type { MakeTransformedDrizzle } from '@/types/drizzle'
 import { transformDrizzle } from '@/utils/drizzle'

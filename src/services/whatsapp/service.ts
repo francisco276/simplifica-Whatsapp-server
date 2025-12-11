@@ -1,5 +1,5 @@
-import makeWASocket, { DisconnectReason } from '@whiskeysockets/baileys'
-import type { WASocket, ConnectionState } from '@whiskeysockets/baileys'
+import makeWASocket, { DisconnectReason, isLidUser } from 'baileys'
+import type { WASocket, ConnectionState } from 'baileys'
 import type { Boom } from '@hapi/boom'
 import { toDataURL } from 'qrcode'
 import { and, eq } from 'drizzle-orm'

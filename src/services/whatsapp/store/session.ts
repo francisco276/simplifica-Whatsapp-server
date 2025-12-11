@@ -9,7 +9,7 @@ import {
   initAuthCreds,
   SignalDataTypeMap,
   proto
-} from '@whiskeysockets/baileys'
+} from 'baileys'
 import { db } from '@/db'
 import { sessionTable } from '@/db/schema'
 

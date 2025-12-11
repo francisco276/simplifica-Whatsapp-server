@@ -4,6 +4,7 @@ import { db } from '@/db'
 import { contactTable } from '@/db/schema'
 import { handleError } from '@/helpers/errorHandler'
 import { sendSuccessResponse } from '@/helpers/responses'
+import { isLidUser } from 'baileys'
 
 export const list: RouteHandler = async (req, res): Promise<any> => {
   const { workspace, session } = req
