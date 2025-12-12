@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-misused-promises */
-import { isLidUser, proto, type BaileysEventEmitter } from 'baileys'
+import { type BaileysEventEmitter } from 'baileys'
 import type { BaileysEventHandler } from '@/types/baileys'
-import { inArray, eq, and, sql } from 'drizzle-orm'
+import { inArray, eq, and } from 'drizzle-orm'
 import { db } from '@/db/'
 import { chatTable, messagesTable } from '@/db/schema'
 import { transformDrizzle } from '@/utils/drizzle'
 import { MakeTransformedDrizzle } from '@/types/drizzle'
 import { emitEvent } from '@/utils/event-emitter'
+
+type InserChat = typeof chatTable.$inferInsert
 
 export default function chatHandler (sessionId: string, workspaceId: string, event: BaileysEventEmitter): { listen: () => void, unlisten: () => void } {
   let listening = false
@@ -17,13 +19,15 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
       await db.transaction(async (tx) => {
         if (isLatest === true) await tx.delete(chatTable).where(eq(chatTable.sessionId, sessionId))
 
+        const ids = chats.filter(c => typeof c.id === 'string').map(c => c.id as string)
+
         const existingChats = await tx
           .select({
             id: chatTable.id
           })
           .from(chatTable)
           .where(and(
-            inArray(chatTable.id, chats.map((c) => c.id)),
+            inArray(chatTable.id, ids),
             eq(chatTable.sessionId, sessionId),
             eq(chatTable.workspaceId, workspaceId)
           ))
@@ -31,22 +35,25 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
         const existingIds = existingChats.map(c => c.id)
 
         const processedChats = chats
-          .filter(c => !existingIds.includes(c.id))
-          .map(c => ({
-            ...transformDrizzle(c),
-            workspaceId,
-            sessionId
-          })).map(c => ({
-            ...c,
-            conversationTimestamp: typeof c.conversationTimestamp === 'object' ? undefined : c.conversationTimestamp,
-            createdAt: typeof c.createdAt === 'object' ? undefined : c.createdAt,
-            ephemeralExpiration: typeof c.ephemeralExpiration === 'object' ? undefined : c.ephemeralExpiration,
-            ephemeralSettingTimestamp: typeof c.ephemeralSettingTimestamp === 'object' ? undefined : c.ephemeralSettingTimestamp,
-            lastMsgTimestamp: typeof c.lastMsgTimestamp === 'object' ? undefined : c.lastMsgTimestamp,
-            muteEndTime: typeof c.muteEndTime === 'object' ? undefined : c.muteEndTime,
-            tcTokenSenderTimestamp: typeof c.tcTokenSenderTimestamp === 'object' ? undefined : c.tcTokenSenderTimestamp,
-            tcTokenTimestamp: typeof c.tcTokenTimestamp === 'object' ? undefined : c.tcTokenTimestamp
-          }))
+          .filter(({ id }) => (typeof id === 'string') && !existingIds.includes(id))
+          .map(c => {
+            const transformed = transformDrizzle(c)
+            if (transformed.id === undefined) return null
+
+            return {
+              ...transformed,
+              workspaceId,
+              sessionId,
+              conversationTimestamp: typeof c.conversationTimestamp === 'object' ? undefined : c.conversationTimestamp,
+              createdAt: typeof c.createdAt === 'object' ? undefined : c.createdAt,
+              ephemeralExpiration: typeof c.ephemeralExpiration === 'object' ? undefined : c.ephemeralExpiration,
+              ephemeralSettingTimestamp: typeof c.ephemeralSettingTimestamp === 'object' ? undefined : c.ephemeralSettingTimestamp,
+              lastMsgTimestamp: typeof c.lastMsgTimestamp === 'object' ? undefined : c.lastMsgTimestamp,
+              muteEndTime: typeof c.muteEndTime === 'object' ? undefined : c.muteEndTime,
+              tcTokenSenderTimestamp: typeof c.tcTokenSenderTimestamp === 'object' ? undefined : c.tcTokenSenderTimestamp,
+              tcTokenTimestamp: typeof c.tcTokenTimestamp === 'object' ? undefined : c.tcTokenTimestamp
+            }
+          }) as InserChat[]
 
         if (processedChats.length === 0) return
 
@@ -75,7 +82,7 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
           tcTokenTimestamp: typeof c.tcTokenTimestamp === 'object' ? undefined : c.tcTokenTimestamp,
           workspaceId,
           sessionId
-        }))
+        })) as InserChat[]
 
       for (const data of chatsTransformed) {
         await db.insert(chatTable)
@@ -97,8 +104,9 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
     for (const update of updates) {
       try {
         const data = transformDrizzle(update) as MakeTransformedDrizzle<typeof chatTable.$inferInsert>
+        const { id } = data
 
-        if (update.id === undefined) {
+        if (id === undefined) {
           continue
         }
 
@@ -107,7 +115,7 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
           .from(chatTable)
           .where(
             and(
-              eq(chatTable.id, update.id),
+              eq(chatTable.id, id),
               eq(chatTable.sessionId, sessionId),
               eq(chatTable.workspaceId, workspaceId)
             )
@@ -133,7 +141,7 @@ export default function chatHandler (sessionId: string, workspaceId: string, eve
           })
           .where(
             and(
-              eq(chatTable.id, update.id),
+              eq(chatTable.id, id),
               eq(chatTable.sessionId, sessionId),
               eq(chatTable.workspaceId, workspaceId)
             )
