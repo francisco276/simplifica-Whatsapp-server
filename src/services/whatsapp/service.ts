@@ -207,6 +207,9 @@ class WhatsAppService {
       if (this.session === undefined) return null
 
       if (type === 'number') {
+        if (isLidUser(jid) === true) {
+          return jid
+        }
         const jids = await this.session.onWhatsApp(jid)
         if (jids === undefined) return null
         const [result] = jids
