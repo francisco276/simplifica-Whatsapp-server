@@ -192,7 +192,7 @@ export const send: RouteHandler = async (req, res) => {
   }
 }
 
-interface BulkResults { index: number, result: proto.WebMessageInfo | undefined }
+interface BulkResults { index: number, result: WAMessage | undefined }
 interface BulkErrors { index: number, error: string }
 interface MessageBulk { jid: string, type: 'number' | 'group' | undefined, message: any, options: any, delay: number }
 
