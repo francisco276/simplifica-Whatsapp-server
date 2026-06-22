@@ -19,9 +19,18 @@ export class WorkspaceManager {
     }
   }
 
-  public static async createWorkspace ({ id, name, userId }: { id: string, name: string, userId: string }): Promise<Workspace> {
+  public static async createWorkspace ({ id, name, userId, grantAdmin = true }: { id: string, name: string, userId: string, grantAdmin?: boolean }): Promise<Workspace> {
     const [workspaceDb] = await db.insert(workspacesTable).values({ id, name }).returning()
-    await db.insert(authorizationTable).values({ userId, workspaceId: id, role: 'admin' })
+
+    // Only grant admin on creation when explicitly allowed (e.g. the `add` flow). The `join`
+    // flow passes grantAdmin: false and decides admin via the monday isAdmin flag instead,
+    // so simply opening the app can never make a non-admin the owner of the workspace.
+    if (grantAdmin) {
+      await db
+        .insert(authorizationTable)
+        .values({ userId, workspaceId: id, role: 'admin' })
+        .onConflictDoNothing({ target: [authorizationTable.workspaceId, authorizationTable.userId] })
+    }
 
     const workspace = new Workspace(workspaceDb)
 

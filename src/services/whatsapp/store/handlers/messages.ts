@@ -8,6 +8,7 @@ import type { BaileysEventHandler } from '@/types/baileys'
 import type { MakeTransformedDrizzle } from '@/types/drizzle'
 import { transformDrizzle } from '@/utils/drizzle'
 import { emitEvent } from '@/utils/event-emitter'
+import { dispatchMondayNotifications } from '@/services/monday-notifications'
 
 const getKeyAuthor = (key: WAMessageKey | undefined | null): string => {
   if (key === undefined && key === null) return ''
@@ -42,8 +43,9 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
           if (typeof remoteJid !== 'string') return undefined
           if (typeof id !== 'string') return undefined
 
+          const { deletedAt: _del, ...transformed } = transformDrizzle(message) as any
           return {
-            ...(transformDrizzle(message) as MakeTransformedDrizzle<typeof messagesTable.$inferInsert>),
+            ...transformed,
             remoteJid,
             id,
             sessionId,
@@ -93,7 +95,8 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
             if (typeof id !== 'string') return
 
             const jid = jidNormalizedUser(remoteJid)
-            const data = transformDrizzle(message) as MakeTransformedDrizzle<typeof messagesTable.$inferInsert>
+            const rawData = transformDrizzle(message) as MakeTransformedDrizzle<typeof messagesTable.$inferInsert>
+            const { deletedAt: _del, ...data } = rawData as any
 
             await db
               .insert(messagesTable)
@@ -133,6 +136,13 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
                   unreadCount: 1
                 }
               )
+
+              dispatchMondayNotifications({
+                workspaceId,
+                sessionId,
+                remoteJid: jid,
+                fromMe: message.key.fromMe === true
+              }).catch(e => console.error('[MondayNotifications] Background dispatch error:', e))
             }
           } catch (e) {
             if (e instanceof Error) {
@@ -162,28 +172,11 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
           const id = key.id as string
           const remoteJid = key.remoteJid as string
 
-          const [prevData] = await tx
-            .select()
-            .from(messagesTable)
-            .where(and(
-              eq(messagesTable.id, id),
-              eq(messagesTable.remoteJid, remoteJid),
-              eq(messagesTable.sessionId, sessionId),
-              eq(messagesTable.workspaceId, workspaceId)
-            )) as proto.IWebMessageInfo[]
-
-          const data: proto.IWebMessageInfo = { ...prevData, ...update }
-
-          const { key: keyData } = data
-
-          if (keyData === undefined || keyData === null) return
-          const { id: newId, remoteJid: newRemoteJid } = keyData
-
-          if (newId === null || newId === undefined) return
-          if (newRemoteJid === null || newRemoteJid === undefined) return
+          const { deletedAt: _del, ...transformedUpdate } = transformDrizzle(update) as any
 
           await tx
-            .delete(messagesTable)
+            .update(messagesTable)
+            .set(transformedUpdate)
             .where(and(
               eq(messagesTable.id, id),
               eq(messagesTable.remoteJid, remoteJid),
@@ -191,23 +184,26 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
               eq(messagesTable.workspaceId, workspaceId)
             ))
 
+          const [updatedMessage] = await tx
+            .select()
+            .from(messagesTable)
+            .where(and(
+              eq(messagesTable.id, id),
+              eq(messagesTable.remoteJid, remoteJid),
+              eq(messagesTable.sessionId, sessionId),
+              eq(messagesTable.workspaceId, workspaceId)
+            ))
+            .limit(1)
+
+          if (updatedMessage === undefined) return
+
           const processedMessage = {
-            ...(transformDrizzle(data) as MakeTransformedDrizzle<typeof messagesTable.$inferInsert>),
-            id: newId,
-            remoteJid: newRemoteJid,
+            ...updatedMessage,
+            id,
+            remoteJid,
             sessionId,
             workspaceId
           }
-
-          await tx
-            .insert(messagesTable)
-            .values(processedMessage)
-            .onConflictDoUpdate({
-              target: [messagesTable.remoteJid, messagesTable.id, messagesTable.sessionId, messagesTable.workspaceId],
-              set: {
-                ...processedMessage
-              }
-            })
 
           if (remoteJid !== undefined && remoteJid !== null && update.status === 4) {
             const existingChat = await db
@@ -257,9 +253,12 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
 
   const del: BaileysEventHandler<'messages.delete'> = async (item): Promise<void> => {
     try {
+      const now = new Date()
+
       if ('all' in item) {
         await db
-          .delete(messagesTable)
+          .update(messagesTable)
+          .set({ deletedAt: now })
           .where(and(
             eq(messagesTable.remoteJid, item.jid),
             eq(messagesTable.sessionId, sessionId),
@@ -273,7 +272,8 @@ export default function messageHandler (sessionId: string, workspaceId: string, 
       const keys = item.keys.filter(c => c.id).map((c) => c.id) as string[]
 
       await db
-        .delete(messagesTable)
+        .update(messagesTable)
+        .set({ deletedAt: now })
         .where(
           and(
             inArray(messagesTable.id, keys),

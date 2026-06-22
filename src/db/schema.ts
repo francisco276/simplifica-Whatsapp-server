@@ -6,6 +6,7 @@ import { templatesTable } from './templates'
 export const workspacesTable = pgTable('workspaces', {
   id: text('id').notNull().primaryKey(),
   name: varchar('name', { length: 500 }).notNull(),
+  messageLimit: integer('messageLimit').notNull().default(5000),
   createdAt: timestamp('createdAt').defaultNow().notNull(),
   updatedAt: timestamp('updatedAt').defaultNow().notNull()
 })
@@ -187,7 +188,8 @@ export const messagesTable = pgTable('messages', {
   verifiedBizName: varchar('verifiedBizName', { length: 128 }),
   eventResponses: jsonb('eventResponses'),
   pinInChat: jsonb('pinInChat'),
-  reportingTokenInfo: jsonb('reportingTokenInfo')
+  reportingTokenInfo: jsonb('reportingTokenInfo'),
+  deletedAt: timestamp('deletedAt'),
 }, (table) => [
   uniqueIndex('unique_contact_id_per_session_id_and_workspace_id').on(table.sessionId, table.workspaceId, table.remoteJid, table.id)
 ])
@@ -249,6 +251,62 @@ export const sessionAccessTable = pgTable('session_access', {
 export const sessionAccessRelations = relations(sessionAccessTable, ({ one }) => ({
   workspace: one(workspacesTable, {
     fields: [sessionAccessTable.workspaceId],
+    references: [workspacesTable.id]
+  })
+}))
+
+export const messageCountersTable = pgTable('message_counters', {
+  id: serial('id').primaryKey(),
+  workspaceId: text('workspaceId').notNull()
+    .references(() => workspacesTable.id, { onDelete: 'cascade' }),
+  year: integer('year').notNull(),
+  month: integer('month').notNull(),
+  sentCount: integer('sentCount').notNull().default(0),
+  createdAt: timestamp('createdAt').defaultNow().notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull()
+}, (table) => [
+  unique('unique_counter_per_workspace_month').on(table.workspaceId, table.year, table.month)
+])
+
+export const messageCountersRelations = relations(messageCountersTable, ({ one }) => ({
+  workspace: one(workspacesTable, {
+    fields: [messageCountersTable.workspaceId],
+    references: [workspacesTable.id]
+  })
+}))
+
+export const mondayCredentialsTable = pgTable('monday_credentials', {
+  id: serial('id').primaryKey(),
+  workspaceId: text('workspaceId').notNull()
+    .references(() => workspacesTable.id, { onDelete: 'cascade' }),
+  accessToken: text('accessToken').notNull(),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull()
+}, (table) => [
+  unique('unique_credential_per_workspace').on(table.workspaceId)
+])
+
+export const mondayCredentialsRelations = relations(mondayCredentialsTable, ({ one }) => ({
+  workspace: one(workspacesTable, {
+    fields: [mondayCredentialsTable.workspaceId],
+    references: [workspacesTable.id]
+  })
+}))
+
+export const mondayUserTargetsTable = pgTable('monday_user_targets', {
+  id: serial('id').primaryKey(),
+  workspaceId: text('workspaceId').notNull()
+    .references(() => workspacesTable.id, { onDelete: 'cascade' }),
+  userId: text('userId').notNull(),
+  targetId: text('targetId').notNull(),
+  targetType: varchar('targetType', { length: 32 }).notNull().default('Project'),
+  updatedAt: timestamp('updatedAt').defaultNow().notNull()
+}, (table) => [
+  unique('unique_target_per_user_workspace').on(table.workspaceId, table.userId)
+])
+
+export const mondayUserTargetsRelations = relations(mondayUserTargetsTable, ({ one }) => ({
+  workspace: one(workspacesTable, {
+    fields: [mondayUserTargetsTable.workspaceId],
     references: [workspacesTable.id]
   })
 }))

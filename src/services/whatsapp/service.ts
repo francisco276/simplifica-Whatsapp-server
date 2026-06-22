@@ -1,4 +1,4 @@
-import makeWASocket, { DisconnectReason, isLidUser } from 'baileys'
+import makeWASocket, { DisconnectReason, isLidUser, fetchLatestBaileysVersion } from 'baileys'
 import type { WASocket, ConnectionState } from 'baileys'
 import type { Boom } from '@hapi/boom'
 import { toDataURL } from 'qrcode'
@@ -119,10 +119,14 @@ class WhatsAppService {
   async addSession (createdBy: string, insert?: boolean, callback: () => void = () => { }): Promise<any> {
     const { state, saveCreds } = await useSession(this.sessionId, this.workspaceId)
 
+    const { version } = await fetchLatestBaileysVersion().catch(() => ({
+      version: [2, 3000, 1030761119] as [number, number, number]
+    }))
+
     this.socket = makeWASocket({
       browser: ['Monday', 'Monday App', 'Monday Integration'],
       auth: state,
-      version: [2, 3000, 1030761119],
+      version,
       syncFullHistory: true,
       generateHighQualityLinkPreview: true,
       connectTimeoutMs: undefined,
@@ -151,6 +155,27 @@ class WhatsAppService {
     }).onConflictDoNothing()
 
     const qrPromise = new Promise((resolve, reject) => {
+      let settled = false
+
+      const done = (value?: any) => {
+        if (settled) return
+        settled = true
+        clearTimeout(qrTimeout)
+        resolve(value)
+      }
+
+      const fail = (error: Error) => {
+        if (settled) return
+        settled = true
+        clearTimeout(qrTimeout)
+        reject(error)
+      }
+
+      // Safety net: reject if QR not generated within 60 seconds
+      const qrTimeout = setTimeout(() => {
+        fail(new Error('QR generation timed out. Please try again.'))
+      }, 60000)
+
       this.socket?.ev.on('connection.update', (update) => {
         this.connectionState = update
         const { connection } = update
@@ -160,14 +185,28 @@ class WhatsAppService {
           this.updateWaConnection(update.isNewLogin === true ? WAStatus.Authenticated : WAStatus.Connected)
           this.retries = 0
           callback()
+          done(undefined)
+          return
         }
 
         if (connection === 'close') {
           this.handleConnectionClose(createdBy, insert, callback).catch(() => console.log('Error on handle connextion'))
+          // For new session creation, fail immediately on close so user can retry
+          if (insert === true) {
+            fail(new Error('WhatsApp connection closed. Please try again.'))
+          }
+          return
         }
-        if (connection === 'connecting') this.updateWaConnection(WAStatus.PullingWAData)
 
-        this.handleConnectionUpdate().then(resolve).catch(reject)
+        if (connection === 'connecting') {
+          this.updateWaConnection(WAStatus.PullingWAData)
+          return
+        }
+
+        // connection is undefined — check for QR or other data
+        this.handleConnectionUpdate().then((qr) => {
+          if (qr !== undefined) done(qr)
+        }).catch(fail)
       })
     })
 

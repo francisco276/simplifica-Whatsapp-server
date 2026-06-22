@@ -6,9 +6,7 @@ import JWT from '@fastify/jwt'
 import JWTConfig from '@/const/auth'
 
 const app = Fastify({
-  logger: {
-    file: '/app/logs/app.log'
-  }
+  logger: true
 })
 
 app.register(fastifyMultipart, {
@@ -19,7 +17,11 @@ app.register(fastifyMultipart, {
 })
 
 app.register(JWT, JWTConfig)
-app.register(cors, {})
+app.register(cors, {
+  origin: true,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']
+})
 
 app.register(Routes, { prefix: 'api/v1' })
 
